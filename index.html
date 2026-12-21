@@ -2066,7 +2066,7 @@ document.getElementById('seite-dokumente').addEventListener('click', async e => 
    Die Brücke „botschafter-drive“ (Dschungel-Supabase) liest Drive als die angemeldete Person, nur lesend. Verknüpfte Ordner und
    welche Datei aus welcher Drive-Datei kam, stehen in dokumente/drive/verknuepfung.json. In Drive wird nie etwas geändert;
    fehlt eine Datei später in Drive, bleibt sie hier (nie automatisch löschen). */
-const APP_STAND = '21.12.2026 · 15';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
+const APP_STAND = '21.12.2026 · 16';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
 const DRIVE_SPERRORDNER = /^(alt|alte|archiv|old|backup|intern|konzepte?(_intern)?|beispiele?(_ausgefuellt)?|entw(u|ü)rfe?|papierkorb)\b/i;
 const DRIVE_SPERRDATEI = /entwurf|beispiel|_vorlage\.pdf$|\.(pptx?|xlsx?|docx?)$/i;
 const DRIVE_FN = 'https://finhwtlbsavrwllrxcdm.supabase.co/functions/v1/botschafter-drive';
@@ -2579,7 +2579,7 @@ function provisionAbschnitt(leitung){
   const personKopf = teil => { const t = turbo(teil);
     return `<div class="prov-person"><b>${esc(person(teil[0].betreuung)?.name || 'ohne Botschafter')}</b> · ${teil[0].auszahlung === 'kakao' ? 'Kakao-Modell' : 'Geld-Modell'} ·
       Provision ${provText(provSumme(teil.filter(bezahlt), u => u.provision_geld), provSumme(teil.filter(bezahlt), u => u.provision_kg))}
-      ${t.bonus && istLeitung() ? `<span class="leise"> · Turbo-Bonus (Vorschlag): +${euro(t.bonus)}</span>` : ''}</div>`; };
+      ${t.bonus && istLeitung() ? `<span class="leise"> · Turbo-Bonus (Entwurf): +${euro(t.bonus)}</span>` : ''}</div>`; };
   // Rechner
   const R = RECHNER, st = stufeVon(R.kg), rabatt = R.kg >= 5 ? MODELL.rabatt[st] : 0, p = provisionModell(R.kg, R.phase, R.art);
   const kundeNetto = R.kg * MODELL.listenpreisKg * (1 - rabatt / 100);
@@ -2643,7 +2643,7 @@ function provisionAbschnitt(leitung){
       <ol>
         <li><b>Neukunden-Fixbonus:</b> einmalig z.B. 50–75 € beim ersten erfolgreichen B2B-Abschluss – unabhängig von der Menge.</li>
         <li><b>Turbo-Bonus (A, pro Botschafter):</b> auf den Netto-Monatsumsatz aus Bestellungen bis 39 kg –
-          ${MODELL.turbo.map(([ab, plus]) => `ab ${euro(ab)} +${plus} %`).join(', ')} (auf den ganzen Betrag). In der Übersicht oben als „Turbo-Bonus (Vorschlag)“ mitgerechnet.</li>
+          ${MODELL.turbo.map(([ab, plus]) => `ab ${euro(ab)} +${plus} %`).join(', ')} (auf den ganzen Betrag). In der Übersicht oben als „Turbo-Bonus (Entwurf)“ mitgerechnet.</li>
         <li><b>Team-Bonus (B):</b> Team-Monatsumsatz ${MODELL.team.map(([ab, b]) => `ab ${euro(ab)} → ${euro(b)}`).join(', ')} je Botschafter.</li>
         <li><b>DB1-Untergrenze:</b> mindestens ca. 4 € pro kg für die Firma – Bestellungen ab 40 kg zählen deshalb nicht für den Turbo-Bonus.</li>
       </ol></details>` : ''}
@@ -2710,7 +2710,7 @@ async function provisionExcel(){
       return {Botschafter:person(p)?.name || '', Modell:t[0].auszahlung === 'kakao' ? 'Kakao' : 'Geld', Aufträge:t.length,
         'Rohkakao (kg)':r2(provSumme(t, u => u.kakao_kg)), 'Netto (€)':r2(provSumme(t, u => u.netto)),
         'Provision bezahlt (€)':r2(provSumme(b, u => u.provision_geld)), 'Provision bezahlt (kg Kakao)':r2(provSumme(b, u => u.provision_kg)),
-        ...(istLeitung() ? {'Turbo-Bonus Vorschlag (€)':tb.bonus} : {})}; });
+        ...(istLeitung() ? {'Turbo-Bonus Entwurf (€)':tb.bonus} : {})}; });
     [['Übersicht', proPerson, [20, 10, 10, 14, 12, 20, 24, 22]], ['Aufträge', auftraege, [12, 10, 26, 18, 28, 14, 12, 9, 9, 14, 18, 14, 16, 14]]].forEach(([titel, zeilen, breiten]) => {
       const ws = XLSX.utils.json_to_sheet(zeilen.length ? zeilen : [{'':'(keine Aufträge)'}], {cellDates:true, dateNF:'dd.mm.yyyy'});
       ws['!cols'] = breiten.map(w => ({wch:w})); XLSX.utils.book_append_sheet(mappe, ws, titel); });
@@ -2845,7 +2845,7 @@ function mailKnoepfeHtml(c){
               : `Für ${esc(L.name)} ist unter „Dokumente“ nichts Passendes zugeordnet – unten kannst du Dokumente selbst dazunehmen.`}</span>` : ''}</div>
       ${extra.length ? `<details class="mail-mehr"><summary>+ Weitere Dokumente dazunehmen (${extra.length})</summary>
         ${Object.entries(gruppen).map(([g, l]) => `<div class="mail-gruppe">${esc(g)}</div><div class="mail-anh">${l.map(n => haken(art, n, kurz(n), true, dokAnzeige(n))).join('')}</div>`).join('')}</details>` : ''}
-      <div class="mail-fuss">${geaendert ? `<button class="link-knopf" data-mail-zurueck="${art}" title="Wieder genau den Vorschlag für ${esc(L.name)} nehmen">Vorschlag wiederherstellen</button>` : `<span class="leise mail-hinweis">Vorschlag für ${esc(L.name)}: ${REGEL[art]}</span>`}
+      <div class="mail-fuss">${geaendert ? `<button class="link-knopf" data-mail-zurueck="${art}" title="Wieder genau die Dokumente für ${esc(L.name)} nehmen">Auswahl zurücksetzen</button>` : `<span class="leise mail-hinweis">Auswahl für ${esc(L.name)}: ${REGEL[art]}</span>`}
         <button class="knopf klein ${am ? 'leise' : ''}" data-akt="mail-${art}"${laedt ? ' disabled' : ''}>${am ? 'Erneut senden' : 'Senden'}</button></div>
     </div>`; };
   return `<div class="mails"><h4 style="margin:14px 0 6px">Mails an den Kunden</h4>
@@ -3609,7 +3609,7 @@ panel.addEventListener('change', e => {
 panel.addEventListener('click', e => {
   const art = e.target.closest('[data-mail-zurueck]')?.dataset.mailZurueck; if (!art) return;
   const c = D.cafes.find(x => x.id === auswahl); if (!c) return;
-  const neu = {...(c.mailAuswahl || {})}; delete neu[art]; c.mailAuswahl = neu; delete c.preisliste; sichern(); panelZeichnen(c); toast('Vorschlag wiederhergestellt ✓');
+  const neu = {...(c.mailAuswahl || {})}; delete neu[art]; c.mailAuswahl = neu; delete c.preisliste; sichern(); panelZeichnen(c); toast('Auswahl zurückgesetzt ✓');
 });
 panel.addEventListener('click', async e => {
   const b = e.target.closest('[data-akt]'); if (!b || b.tagName === 'SELECT') return;
