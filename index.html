@@ -2035,7 +2035,7 @@ document.getElementById('seite-dokumente').addEventListener('click', async e => 
    Die Brücke „botschafter-drive“ (Dschungel-Supabase) liest Drive als die angemeldete Person, nur lesend. Verknüpfte Ordner und
    welche Datei aus welcher Drive-Datei kam, stehen in dokumente/drive/verknuepfung.json. In Drive wird nie etwas geändert;
    fehlt eine Datei später in Drive, bleibt sie hier (nie automatisch löschen). */
-const APP_STAND = '21.12.2026 · 13';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
+const APP_STAND = '21.12.2026 · 14';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
 const DRIVE_SPERRORDNER = /^(alt|alte|archiv|old|backup|intern|konzepte?(_intern)?|beispiele?(_ausgefuellt)?|entw(u|ü)rfe?|papierkorb)\b/i;
 const DRIVE_SPERRDATEI = /entwurf|beispiel|_vorlage\.pdf$|\.(pptx?|xlsx?|docx?)$/i;
 const DRIVE_FN = 'https://finhwtlbsavrwllrxcdm.supabase.co/functions/v1/botschafter-drive';
@@ -2753,7 +2753,9 @@ function mailKnoepfeHtml(c){
   // Anhänge als Schalter-Chips (Wunsch Yilmaz 21.12.2026: übersichtlicher) – angehakt = geht mit
   const haken = (art, name, titel, zusatz, tipp) => `<label class="mail-chip${zusatz ? ' zusatz' : ''}" title="${esc(tipp || name)}"><input type="checkbox" data-mailwahl="${art}" data-name="${esc(name)}"${zusatz ? ' data-zusatz="1"' : ''} ${mailHaken(c, art, name, zusatz) ? 'checked' : ''}><span>${esc(titel)}</span></label>`;
   const L = landOrt(c);
-  const kurz = n => dokKernApp(n).replace(/^B2B\s+/i, '') + (dokLandCode(n) && dokLandCode(n) !== L.code ? ` (${{INT:'englisch', EU:'EU'}[dokLandCode(n)] || LAENDER.find(l => l.code === dokLandCode(n))?.name || ''})` : '');
+  // Immer mit Land, damit klar ist, welche Fassung mitgeht (Yilmaz 21.12.2026: „wieso Englisch?“)
+  const landName = n => { const c = dokLandCode(n); return c ? ({INT:'englisch', EU:'EU'}[c] || LAENDER.find(l => l.code === c)?.name || c) : ''; };
+  const kurz = n => dokKernApp(n).replace(/^B2B\s+/i, '') + (landName(n) ? ` · ${landName(n)}` : '');
   const gruppe = n => /Preisliste/i.test(n) ? 'Preislisten' : /Kennenlernen/i.test(n) ? 'Kennenlernen' : /Willkommen/i.test(n) ? 'Willkommen in der Familie' : 'Weitere Dokumente';
   const REGEL = {begruessung:'Preisliste + Kennenlernen', willkommen:'Preisliste + Willkommen in der Familie + Kakao-Rechner'};
   const zeile = art => { const m = MAILS[art], am = c[m.feld], {fest, extra} = mailDokumente(c, art);
@@ -2765,13 +2767,13 @@ function mailKnoepfeHtml(c){
       <div class="mail-kopf"><b>✉ ${m.titel}</b>${am ? `<span class="mail-ok">✓ gesendet ${datumDe(String(am).slice(0, 10))}</span>` : ''}</div>
       ${am ? '' : `<div class="leise mail-zweck">${m.zweck}</div>`}
       <div class="mail-regel">Geht mit – angehakt, ein Klick schaltet an oder aus:</div>
-      <div class="mail-anh">${fest.map(n => haken(art, n, kurz(n), false, dokAnzeige(n))).join('')}${extraAn.map(n => haken(art, n, dokAnzeige(n), true)).join('')}${art === 'willkommen' ? haken(art, MAIL_RECHNER, 'Kakao-Rechner (persönlich)') : ''}
+      <div class="mail-anh">${fest.map(n => haken(art, n, kurz(n), false, dokAnzeige(n))).join('')}${extraAn.map(n => haken(art, n, kurz(n), true, dokAnzeige(n))).join('')}${art === 'willkommen' ? haken(art, MAIL_RECHNER, 'Kakao-Rechner (persönlich)') : ''}
         ${laedt ? (DOKS?.fehler ? `<span class="fehlt" style="margin:0">Dokumente nicht geladen: ${esc(DOKS.fehler)}</span>` : '<span class="leise" style="font-size:12.5px">Dokumente werden geladen …</span>')
           : !fest.length && !DEMO ? `<span class="fehlt" style="margin:0">${!(DOKS || []).some(d => /\.pdf$/i.test(d.name))
               ? `Unter „Dokumente“ liegt gerade kein einziges PDF${(DOKS || []).length ? ` (nur ${(DOKS || []).length} andere Dateien)` : ''} – bitte dort hochladen oder „Mit Drive abgleichen“.`
               : `Für ${esc(L.name)} ist unter „Dokumente“ nichts Passendes zugeordnet – unten kannst du Dokumente selbst dazunehmen.`}</span>` : ''}</div>
       ${extra.length ? `<details class="mail-mehr"><summary>+ Weitere Dokumente dazunehmen (${extra.length})</summary>
-        ${Object.entries(gruppen).map(([g, l]) => `<div class="mail-gruppe">${esc(g)}</div><div class="mail-anh">${l.map(n => haken(art, n, dokAnzeige(n), true)).join('')}</div>`).join('')}</details>` : ''}
+        ${Object.entries(gruppen).map(([g, l]) => `<div class="mail-gruppe">${esc(g)}</div><div class="mail-anh">${l.map(n => haken(art, n, kurz(n), true, dokAnzeige(n))).join('')}</div>`).join('')}</details>` : ''}
       <div class="mail-fuss">${geaendert ? `<button class="link-knopf" data-mail-zurueck="${art}" title="Wieder genau den Vorschlag für ${esc(L.name)} nehmen">Vorschlag wiederherstellen</button>` : `<span class="leise mail-hinweis">Vorschlag für ${esc(L.name)}: ${REGEL[art]}</span>`}
         <button class="knopf klein ${am ? 'leise' : ''}" data-akt="mail-${art}"${laedt ? ' disabled' : ''}>${am ? 'Erneut senden' : 'Senden'}</button></div>
     </div>`; };
