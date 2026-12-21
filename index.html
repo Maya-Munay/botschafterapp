@@ -2646,7 +2646,9 @@ function mailKnoepfeHtml(c){
       <div class="mail-regel">Geht mit – angehakt, ein Klick schaltet an oder aus:</div>
       <div class="mail-anh">${fest.map(n => haken(art, n, kurz(n), false, dokAnzeige(n))).join('')}${extraAn.map(n => haken(art, n, dokAnzeige(n), true)).join('')}${art === 'willkommen' ? haken(art, MAIL_RECHNER, 'Kakao-Rechner (persönlich)') : ''}
         ${laedt ? (DOKS?.fehler ? `<span class="fehlt" style="margin:0">Dokumente nicht geladen: ${esc(DOKS.fehler)}</span>` : '<span class="leise" style="font-size:12.5px">Dokumente werden geladen …</span>')
-          : !fest.length && !DEMO ? `<span class="fehlt" style="margin:0">Für ${esc(L.name)} ist unter „Dokumente“ nichts Passendes zugeordnet – unten kannst du Dokumente selbst dazunehmen.</span>` : ''}</div>
+          : !fest.length && !DEMO ? `<span class="fehlt" style="margin:0">${!(DOKS || []).some(d => /\.pdf$/i.test(d.name))
+              ? `Unter „Dokumente“ liegt gerade kein einziges PDF${(DOKS || []).length ? ` (nur ${(DOKS || []).length} andere Dateien)` : ''} – bitte dort hochladen oder „Mit Drive abgleichen“.`
+              : `Für ${esc(L.name)} ist unter „Dokumente“ nichts Passendes zugeordnet – unten kannst du Dokumente selbst dazunehmen.`}</span>` : ''}</div>
       ${extra.length ? `<details class="mail-mehr"><summary>+ Weitere Dokumente dazunehmen (${extra.length})</summary>
         ${Object.entries(gruppen).map(([g, l]) => `<div class="mail-gruppe">${esc(g)}</div><div class="mail-anh">${l.map(n => haken(art, n, dokAnzeige(n), true)).join('')}</div>`).join('')}</details>` : ''}
       <div class="mail-fuss">${geaendert ? `<button class="link-knopf" data-mail-zurueck="${art}" title="Wieder genau den Vorschlag für ${esc(L.name)} nehmen">Vorschlag wiederherstellen</button>` : `<span class="leise mail-hinweis">Vorschlag für ${esc(L.name)}: ${REGEL[art]}</span>`}
