@@ -817,6 +817,12 @@ nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:n
 .mail-fuss{justify-content:space-between;align-items:center;gap:10px}
 .mail-hinweis{font-size:11.5px}
 .mail-mehr[open] summary{margin-bottom:2px}
+
+/* Rückfrage: lange Texte scrollen, die Knöpfe bleiben immer sichtbar (21.12.2026) */
+.frage-karte{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-pop);padding:18px 18px 14px;width:min(480px,100%);
+  font-size:15px;line-height:1.45;display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
+#frage-text{margin:0 0 14px;white-space:pre-wrap;overflow:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
+.frage-knoepfe{display:flex;gap:8px;justify-content:flex-end;flex:none;padding-top:10px;border-top:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -1006,9 +1012,9 @@ nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:n
   <button class="knopf klein" onclick="document.getElementById('fehler').classList.add('versteckt')">Schließen</button>
 </div>
 <div id="frage" class="versteckt" style="position:fixed;inset:0;z-index:3100;background:rgba(43,33,27,.35);display:flex;align-items:center;justify-content:center;padding:16px">
-  <div role="dialog" aria-modal="true" aria-labelledby="frage-text" style="background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.2);padding:18px 18px 14px;width:min(440px,100%);font-size:15px;line-height:1.45">
-    <p id="frage-text" style="margin:0 0 16px;white-space:pre-wrap"></p>
-    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="knopf leise klein" id="frage-nein">Abbrechen</button><button class="knopf klein" id="frage-ja">Okay</button></div>
+  <div role="dialog" aria-modal="true" aria-labelledby="frage-text" class="frage-karte">
+    <p id="frage-text"></p>
+    <div class="frage-knoepfe"><button class="knopf leise klein" id="frage-nein">Abbrechen</button><button class="knopf klein" id="frage-ja">Okay</button></div>
   </div>
 </div>
 
@@ -2079,11 +2085,16 @@ async function driveAbgleichen(){
       }
     };
     for (const o of DRIVE_V.ordner) await laufen(o.id, o, 0, '');
-    const wegText = weg.size ? `\n\nNicht übernommen (gehen nie raus): ${[...weg].slice(0, 8).join(', ')}${weg.size > 8 ? ' …' : ''}` : '';
+    const wegOrdner = [...new Set([...weg].map(w => w.endsWith('/') ? w.slice(0, -1) : w.split('/').slice(0, -1).join('/') + ' (Grundlagen)'))];
+    const wegText = weg.size ? `\n\nÜbersprungen, geht nie raus: ${wegOrdner.join(', ')}` : '';
     if (!plan.length) { toast('Alles aktuell ✓ – in den verknüpften Ordnern gibt es nichts Neues.'); if (weg.size) console.info('Drive übersprungen:', [...weg]); return; }
     const n = z => plan.filter(p => p.z === z).length;
     const text = [n('neu') && `${n('neu')} neu`, n('neuer') && `${n('neuer')} in Drive geändert`, n('name') && `${n('name')} ersetzen ein gleichnamiges Dokument`].filter(Boolean).join(', ');
-    if (!await frage(`Aus Drive übernehmen: ${text}?\n\n${plan.slice(0, 14).map(p => '• ' + p.pfad + p.e.name).join('\n')}${plan.length > 14 ? '\n…' : ''}${wegText}`, 'Übernehmen')) return;
+    // Kurz nach Ordnern zusammengefasst, damit die Rückfrage übersichtlich bleibt
+    const nachOrdner = {};
+    plan.forEach(p => { const o = (p.pfad || p.o.name + '/').replace(/\/$/, ''); const x = nachOrdner[o] ||= {pdf:0, vorlage:0}; x[driveIstVorlage(p.e.name) ? 'vorlage' : 'pdf']++; });
+    const liste = Object.entries(nachOrdner).map(([o, x]) => `• ${o}: ${x.pdf} Dokument${x.pdf === 1 ? '' : 'e'}${x.vorlage ? ` + ${x.vorlage} Vorlage${x.vorlage === 1 ? '' : 'n'}` : ''}`).join('\n');
+    if (!await frage(`Aus Drive übernehmen: ${text}?\n\n${liste}${wegText}`, 'Übernehmen')) return;
     let ok = 0; const fehler = [];
     for (const p of plan) { try { await driveUebernehmen(p.e, p.o.id); ok++; } catch (e) { fehler.push(e.message); } }
     await driveVSpeichern();
