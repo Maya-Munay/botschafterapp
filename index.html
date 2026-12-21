@@ -1963,7 +1963,7 @@ document.getElementById('seite-dokumente').addEventListener('click', async e => 
    Die Brücke „botschafter-drive“ (Dschungel-Supabase) liest Drive als die angemeldete Person, nur lesend. Verknüpfte Ordner und
    welche Datei aus welcher Drive-Datei kam, stehen in dokumente/drive/verknuepfung.json. In Drive wird nie etwas geändert;
    fehlt eine Datei später in Drive, bleibt sie hier (nie automatisch löschen). */
-const APP_STAND = '21.12.2026 · 9';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
+const APP_STAND = '21.12.2026 · 10';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
 const DRIVE_SPERRORDNER = /^(alt|alte|archiv|old|backup|intern|konzepte?(_intern)?|beispiele?(_ausgefuellt)?|entw(u|ü)rfe?|papierkorb)\b/i;
 const DRIVE_SPERRDATEI = /entwurf|beispiel|_vorlage\.pdf$|\.(pptx?|xlsx?|docx?)$/i;
 const DRIVE_FN = 'https://finhwtlbsavrwllrxcdm.supabase.co/functions/v1/botschafter-drive';
@@ -1997,7 +1997,8 @@ async function driveRuf(body){
 }
 async function driveVLaden(){
   if (DEMO || !sb) return DRIVE_V ||= driveLeer();
-  const {data, error} = await sb.storage.from(DOK_BUCKET).download(DRIVE_MERK + '?t=' + Date.now()).catch(e => ({error:e}));
+  const {data, error} = await sb.storage.from(DOK_BUCKET).download(DRIVE_MERK).catch(e => ({error:e}));
+  if (error && !/not.?found|404|Object not found/i.test(String(error.message || error.statusCode || error))) console.warn('Drive-Verknüpfung nicht lesbar:', error);
   if (error || !data) return DRIVE_V = driveLeer();
   try { const j = JSON.parse(await data.text()); DRIVE_V = {ordner:Array.isArray(j.ordner) ? j.ordner : [], dateien:j.dateien && typeof j.dateien === 'object' ? j.dateien : {}}; }
   catch { DRIVE_V = driveLeer(); }
