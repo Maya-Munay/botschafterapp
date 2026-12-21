@@ -834,6 +834,25 @@ nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:n
 .drive-stand{margin-top:10px;font-size:13px;border-radius:10px;padding:7px 11px;display:inline-block}
 .drive-stand.ok{background:#eef4ea;color:#3d6b34;border:1px solid #cfe0c4}
 .drive-stand.warn{background:#fdf3e7;color:#8a5a1a;border:1px solid #f0d9b5}
+
+/* Suchvorschläge */
+.suche-feld{position:relative}
+#such-vorschlag{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  box-shadow:var(--shadow-pop);z-index:1500;padding:6px;max-height:min(420px,60vh);overflow:auto}
+#such-vorschlag.versteckt{display:none!important}
+.sv-kopf{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:4px 8px 6px}
+.sv-zeile{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:8px;border-radius:9px;text-align:left;cursor:pointer}
+.sv-zeile:hover,.sv-zeile.an{background:var(--side-active)}
+.sv-zeile .status-pille{min-width:96px;text-align:center;flex:none;font-size:11px}
+.sv-text{display:flex;flex-direction:column;min-width:0}
+.sv-text b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-text small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-leer{padding:10px;font-size:13px;color:var(--muted)}
+@media (max-width:760px){ .sv-zeile .status-pille{min-width:0} }
+.suche-feld{display:flex!important;align-items:center}
+.suche-feld input[type=search]{flex:1 1 auto}
+.suche-feld .suche-los{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin:0}
+#leiste .suche-feld input[type=search]{padding-right:80px}
 </style>
 </head>
 <body>
@@ -1685,8 +1704,49 @@ document.getElementById('f-betreuung').onchange = e => { F.betreuung = e.target.
 document.getElementById('f-art').onchange = e => { F.art = e.target.value; allesZeichnen(); };
 document.getElementById('f-meine').onclick = () => { F.meine = !F.meine; allesZeichnen(); };
 document.getElementById('f-ohne').onclick = () => { F.ohnePunkt = !F.ohnePunkt; if (F.ohnePunkt && ansicht === 'karte') ansichtWechseln('liste'); allesZeichnen(); };
+/* Suchvorschläge (Wunsch Yilmaz 21.12.2026): beim Tippen erscheinen bestehende Kunden und Orte – unabhängig von den Filtern */
+const sucheVorschlag = (() => { const el = document.createElement('div'); el.id = 'such-vorschlag'; el.className = 'versteckt'; el.setAttribute('role', 'listbox');
+  document.body.appendChild(el); return el; })();
+// Liste unter dem Suchfeld festmachen (fest positioniert, damit die Filterleiste sie nicht abschneidet)
+function sucheVorschlagPlatz(){ const r = document.getElementById('suche').getBoundingClientRect();
+  sucheVorschlag.style.top = (r.bottom + 6) + 'px'; sucheVorschlag.style.left = Math.max(12, r.left) + 'px';
+  sucheVorschlag.style.width = Math.min(Math.max(r.width, 360), innerWidth - 24) + 'px'; }
+window.addEventListener('resize', () => { if (!sucheVorschlag.classList.contains('versteckt')) sucheVorschlagPlatz(); });
+function sucheVorschlaegeZeigen(q){
+  const t = q.trim().toLowerCase();
+  if (t.length < 2 || platzierenFuer) { sucheVorschlag.classList.add('versteckt'); return; }
+  const text = c => [c.name, c.stadt, c.adresse, c.region, c.land, c.vorname, c.nachname, c.email, c.telefon].join(' ').toLowerCase();
+  const rang = c => (String(c.name || '').toLowerCase().startsWith(t) ? 0 : String(c.name || '').toLowerCase().includes(t) ? 1 : 2) + (c.status === 'kunde' ? 0 : .5);
+  const liste = D.cafes.filter(c => text(c).includes(t)).sort((a, b) => rang(a) - rang(b) || a.name.localeCompare(b.name, 'de')).slice(0, 8);
+  sucheVorschlagPlatz();
+  if (!liste.length) { sucheVorschlag.innerHTML = `<div class="sv-leer">Kein bestehender Ort – mit Enter auf der Karte suchen</div>`; sucheVorschlag.classList.remove('versteckt'); return; }
+  sucheVorschlag.innerHTML = `<div class="sv-kopf">Bestehende Orte & Kunden</div>` + liste.map(c => `<button type="button" class="sv-zeile" data-sv="${esc(c.id)}">
+      <span class="status-pille" style="background:${STATUS[c.status]?.farbe || '#888'}">${esc(STATUS[c.status]?.name || c.status)}</span>
+      <span class="sv-text"><b>${esc(c.name)}</b><small>${esc([c.stadt, c.land].filter(Boolean).join(', '))}${c.betreuung ? ' · ' + esc(person(c.betreuung)?.name || '') : ''}</small></span></button>`).join('');
+  sucheVorschlag.classList.remove('versteckt');
+}
+sucheVorschlag.addEventListener('mousedown', e => e.preventDefault());   // Fokus im Feld lassen, damit der Klick zählt
+sucheVorschlag.addEventListener('click', e => {
+  const id = e.target.closest('[data-sv]')?.dataset.sv; if (!id) return;
+  const c = D.cafes.find(x => x.id === id); if (!c) return;
+  const s = document.getElementById('suche'); s.value = ''; F.text = ''; document.getElementById('suche-los').classList.remove('sichtbar');
+  sucheVorschlag.classList.add('versteckt'); s.blur();
+  if (ansicht !== 'karte' && ansicht !== 'liste') ansichtWechseln('karte');
+  allesZeichnen(); if (ansicht === 'karte' && hatPunkt(c)) K.zentrieren(c.lat, c.lng, 15);
+  cafeOeffnen(c.id);
+});
+document.getElementById('suche').addEventListener('focus', e => sucheVorschlaegeZeigen(e.target.value));
+document.getElementById('suche').addEventListener('blur', () => setTimeout(() => sucheVorschlag.classList.add('versteckt'), 150));
+document.getElementById('suche').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { sucheVorschlag.classList.add('versteckt'); return; }
+  const zeilen = [...sucheVorschlag.querySelectorAll('.sv-zeile')]; if (!zeilen.length || sucheVorschlag.classList.contains('versteckt')) return;
+  const i = zeilen.findIndex(z => z.classList.contains('an'));
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); zeilen.forEach(z => z.classList.remove('an'));
+    zeilen[(i + (e.key === 'ArrowDown' ? 1 : zeilen.length - 1) + (i < 0 && e.key === 'ArrowUp' ? 1 : 0)) % zeilen.length].classList.add('an'); }
+  if (e.key === 'Enter' && i >= 0) { e.preventDefault(); e.stopImmediatePropagation(); zeilen[i].click(); }
+});
 document.getElementById('suche').addEventListener('input', e => { F.text = e.target.value; markerZeichnen(); if (ansicht === 'liste') listeZeichnen();
-  document.getElementById('suche-los').classList.toggle('sichtbar', !!e.target.value.trim()); });
+  document.getElementById('suche-los').classList.toggle('sichtbar', !!e.target.value.trim()); sucheVorschlaegeZeigen(e.target.value); });
 document.getElementById('suche-los').addEventListener('click', e => { e.preventDefault();
   const s = document.getElementById('suche'); s.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true})); s.blur(); });
 document.getElementById('suche').addEventListener('keydown', async e => {
@@ -1829,7 +1889,9 @@ function mailDokumente(c, art){
   Object.values(neueste).forEach(n => (gruppen[dokKernApp(n)] ||= []).push(n));
   const fest = Object.values(gruppen).flatMap(l => { const code = kette.find(k => l.some(n => dokLandCode(n) === k)); return code ? l.filter(n => dokLandCode(n) === code) : []; });
   // Alles andere lässt sich je Kunde dazunehmen (Wunsch Yilmaz 21.12.2026: flexibler) – ältere Fassungen nicht, die würden nur verwirren
-  const extra = namen.filter(n => !fest.includes(n) && !(Array.isArray(DOKS) && dokAeltere({name:n, updated_at:DOKS.find(d => d.name === n)?.updated_at})));
+  // Begrüßung und Willkommen sind getrennte Bereiche (Yilmaz 21.12.2026): Willkommen-Dokumente nie bei der Begrüßung, Kennenlernen nie beim Willkommen
+  const fremd = n => { const a = dokArten(n); return a.length > 0 && !a.includes(art); };
+  const extra = namen.filter(n => !fest.includes(n) && !fremd(n) && !(Array.isArray(DOKS) && dokAeltere({name:n, updated_at:DOKS.find(d => d.name === n)?.updated_at})));
   return {fest, extra};
 }
 // Häkchen je Kunde (gespeichert am Ort, Feld mail_auswahl): ohne Eintrag = Vorschlag an, Zusatz-Dokumente aus,
@@ -1839,7 +1901,7 @@ function mailHaken(c, art, name, zusatz){
   const g = c.mailAuswahl?.[art]?.[name];
   if (typeof g === 'boolean') return g;
   if (zusatz) return false;
-  return /Preisliste/i.test(name) ? c.preisliste !== false : true;
+  return true;   // Vorschlag ist immer an (das alte Häkchen „Preisliste mitschicken“ gilt nicht mehr – sonst bliebe sie nach „Vorschlag wiederherstellen“ aus)
 }
 function mailAuswahl(c, art){
   const {fest, extra} = mailDokumente(c, art);
@@ -1967,7 +2029,7 @@ document.getElementById('seite-dokumente').addEventListener('click', async e => 
    Die Brücke „botschafter-drive“ (Dschungel-Supabase) liest Drive als die angemeldete Person, nur lesend. Verknüpfte Ordner und
    welche Datei aus welcher Drive-Datei kam, stehen in dokumente/drive/verknuepfung.json. In Drive wird nie etwas geändert;
    fehlt eine Datei später in Drive, bleibt sie hier (nie automatisch löschen). */
-const APP_STAND = '21.12.2026 · 11';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
+const APP_STAND = '21.12.2026 · 12';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
 const DRIVE_SPERRORDNER = /^(alt|alte|archiv|old|backup|intern|konzepte?(_intern)?|beispiele?(_ausgefuellt)?|entw(u|ü)rfe?|papierkorb)\b/i;
 const DRIVE_SPERRDATEI = /entwurf|beispiel|_vorlage\.pdf$|\.(pptx?|xlsx?|docx?)$/i;
 const DRIVE_FN = 'https://finhwtlbsavrwllrxcdm.supabase.co/functions/v1/botschafter-drive';
@@ -3458,7 +3520,7 @@ panel.addEventListener('change', e => {
 panel.addEventListener('click', e => {
   const art = e.target.closest('[data-mail-zurueck]')?.dataset.mailZurueck; if (!art) return;
   const c = D.cafes.find(x => x.id === auswahl); if (!c) return;
-  const neu = {...(c.mailAuswahl || {})}; delete neu[art]; c.mailAuswahl = neu; sichern(); panelZeichnen(c); toast('Vorschlag wiederhergestellt ✓');
+  const neu = {...(c.mailAuswahl || {})}; delete neu[art]; c.mailAuswahl = neu; delete c.preisliste; sichern(); panelZeichnen(c); toast('Vorschlag wiederhergestellt ✓');
 });
 panel.addEventListener('click', async e => {
   const b = e.target.closest('[data-akt]'); if (!b || b.tagName === 'SELECT') return;
