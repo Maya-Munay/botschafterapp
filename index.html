@@ -1787,7 +1787,7 @@ function mailDokumente(c, art){
   const namen = (Array.isArray(DOKS) ? DOKS : []).map(d => d.name).filter(n => /\.pdf$/i.test(n));
   const gruppen = {};
   // Gibt es ein Dokument für dasselbe Land mehrfach (alte und neue Fassung), geht nur die zuletzt hochgeladene mit
-  const zeit = n => String((Array.isArray(DOKS) ? DOKS : []).find(d => d.name === n)?.updated_at || '');
+  const zeit = n => dokFassung(n);
   const neueste = {};
   namen.filter(n => dokArten(n).includes(art) && dokLandCode(n)).forEach(n => { const s = dokKernApp(n) + '|' + dokLandCode(n); if (!neueste[s] || zeit(n) > zeit(neueste[s])) neueste[s] = n; });
   Object.values(neueste).forEach(n => (gruppen[dokKernApp(n)] ||= []).push(n));
@@ -1811,10 +1811,20 @@ function mailAuswahl(c, art){
 }
 
 // Gibt es für dasselbe Dokument und Land eine neuere Fassung? Dann geht diese nicht mehr mit (siehe mailDokumente)
+// Welche Fassung ist neuer? Zuerst „Stand <Monat> <Jahr>“ im Dateinamen (Dokumente ohne Stand gelten als älter),
+// dann das Änderungsdatum in Drive, zuletzt die Hochladezeit. So gewinnt nie eine alte Datei, nur weil sie später hochgeladen wurde.
+const DOK_MONATE = ['januar','februar','maerz','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
+function dokFassung(n){
+  const m = String(n).match(/Stand[_\s]+([A-Za-zÄÖÜäöü]+)[_\s]+(\d{4})/i);
+  let stand = '0000-00';
+  if (m) { const w = m[1].toLowerCase(), i = DOK_MONATE.indexOf(w); const mon = w === 'märz' ? 3 : i < 0 ? 0 : (i >= 3 ? i : i + 1); stand = `${m[2]}-${String(mon).padStart(2, '0')}`; }
+  const d = (Array.isArray(DOKS) ? DOKS : []).find(x => x.name === n);
+  return `${stand}|${DRIVE_V?.dateien?.[n]?.geaendert || ''}|${d?.updated_at || ''}`;
+}
 function dokAeltere(d){
   const code = dokLandCode(d.name); if (!code || !dokArten(d.name).length || !Array.isArray(DOKS)) return false;
   const k = dokKernApp(d.name);
-  return DOKS.some(x => x.name !== d.name && dokLandCode(x.name) === code && dokKernApp(x.name) === k && String(x.updated_at || '') > String(d.updated_at || ''));
+  return DOKS.some(x => x.name !== d.name && dokLandCode(x.name) === code && dokKernApp(x.name) === k && dokFassung(x.name) > dokFassung(d.name));
 }
 function dokZeile(d, leitung){
   const i = DOKINFO[d.name] || {}, offen = dokBearbeiten === d.name;
@@ -1920,6 +1930,8 @@ document.getElementById('seite-dokumente').addEventListener('click', async e => 
    Die Brücke „botschafter-drive“ (Dschungel-Supabase) liest Drive als die angemeldete Person, nur lesend. Verknüpfte Ordner und
    welche Datei aus welcher Drive-Datei kam, stehen in dokumente/drive/verknuepfung.json. In Drive wird nie etwas geändert;
    fehlt eine Datei später in Drive, bleibt sie hier (nie automatisch löschen). */
+const DRIVE_SPERRORDNER = /^(alt|alte|archiv|old|backup|intern|konzepte?(_intern)?|beispiele?(_ausgefuellt)?|entw(u|ü)rfe?|papierkorb)\b/i;
+const DRIVE_SPERRDATEI = /entwurf|beispiel|_vorlage\.pdf$|\.(pptx?|xlsx?|docx?)$/i;
 const DRIVE_FN = 'https://finhwtlbsavrwllrxcdm.supabase.co/functions/v1/botschafter-drive';
 const DRIVE_MERK = 'drive/verknuepfung.json';
 let DRIVE_V = null, DW = null, driveAbgleichLaeuft = false;
@@ -2046,15 +2058,25 @@ async function driveAbgleichen(){
   if (driveAbgleichLaeuft || !DRIVE_V?.ordner.length) return;
   driveAbgleichLaeuft = true; dokumenteZeichnen();
   try {
-    const plan = [];
-    for (const o of DRIVE_V.ordner) {
-      const j = await driveRuf({aktion:'ordner', ordner_id:o.id});
-      j.eintraege.filter(e => !e.ordner).forEach(e => { const z = driveZustand(e); if (z !== 'da') plan.push({e, o, z}); });
-    }
-    if (!plan.length) { toast('Alles aktuell ✓ – in den verknüpften Ordnern gibt es nichts Neues.'); return; }
+    const plan = [], weg = new Set();
+    const gesehen = new Set();
+    // Verknüpfte Ordner samt Unterordnern (bis 3 Ebenen). Ordner wie „alt“, „Archiv“, „intern“, „Konzepte“, „Beispiele“, „Entwürfe“
+    // und Dateien mit „Entwurf“, „Beispiel“ oder „…_Vorlage.pdf“ im Namen gehen nie zu Kunden – sie werden übersprungen.
+    const laufen = async (id, wurzel, tiefe, pfad) => {
+      if (gesehen.has(id) || tiefe > 3) return; gesehen.add(id);
+      const j = await driveRuf({aktion:'ordner', ordner_id:id});
+      for (const e of j.eintraege) {
+        if (e.ordner) { if (DRIVE_SPERRORDNER.test(e.name)) weg.add(pfad + e.name + '/'); else await laufen(e.id, wurzel, tiefe + 1, pfad + e.name + '/'); continue; }
+        if (DRIVE_SPERRDATEI.test(e.name)) { weg.add(pfad + e.name); continue; }
+        const z = driveZustand(e); if (z !== 'da') plan.push({e, o:wurzel, z, pfad});
+      }
+    };
+    for (const o of DRIVE_V.ordner) await laufen(o.id, o, 0, '');
+    const wegText = weg.size ? `\n\nNicht übernommen (gehen nie raus): ${[...weg].slice(0, 8).join(', ')}${weg.size > 8 ? ' …' : ''}` : '';
+    if (!plan.length) { toast('Alles aktuell ✓ – in den verknüpften Ordnern gibt es nichts Neues.'); if (weg.size) console.info('Drive übersprungen:', [...weg]); return; }
     const n = z => plan.filter(p => p.z === z).length;
     const text = [n('neu') && `${n('neu')} neu`, n('neuer') && `${n('neuer')} in Drive geändert`, n('name') && `${n('name')} ersetzen ein gleichnamiges Dokument`].filter(Boolean).join(', ');
-    if (!await frage(`Aus Drive übernehmen: ${text}?\n\n${plan.slice(0, 12).map(p => '• ' + p.e.name).join('\n')}${plan.length > 12 ? '\n…' : ''}`, 'Übernehmen')) return;
+    if (!await frage(`Aus Drive übernehmen: ${text}?\n\n${plan.slice(0, 14).map(p => '• ' + p.pfad + p.e.name).join('\n')}${plan.length > 14 ? '\n…' : ''}${wegText}`, 'Übernehmen')) return;
     let ok = 0; const fehler = [];
     for (const p of plan) { try { await driveUebernehmen(p.e, p.o.id); ok++; } catch (e) { fehler.push(e.message); } }
     await driveVSpeichern();
