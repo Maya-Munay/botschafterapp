@@ -853,6 +853,12 @@ nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:n
 .suche-feld input[type=search]{flex:1 1 auto}
 .suche-feld .suche-los{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin:0}
 #leiste .suche-feld input[type=search]{padding-right:80px}
+
+.abgang-klappe{margin-top:8px}
+.abgang-klappe>summary{cursor:pointer;font-size:13px;color:var(--accent-strong);font-weight:500;list-style:none;display:inline-flex;align-items:center;gap:6px;padding:4px 0}
+.abgang-klappe>summary::-webkit-details-marker{display:none}
+.abgang-klappe>summary::before{content:"▸";transition:transform .15s}
+.abgang-klappe[open]>summary::before{transform:rotate(90deg)}
 </style>
 </head>
 <body>
@@ -2029,7 +2035,7 @@ document.getElementById('seite-dokumente').addEventListener('click', async e => 
    Die Brücke „botschafter-drive“ (Dschungel-Supabase) liest Drive als die angemeldete Person, nur lesend. Verknüpfte Ordner und
    welche Datei aus welcher Drive-Datei kam, stehen in dokumente/drive/verknuepfung.json. In Drive wird nie etwas geändert;
    fehlt eine Datei später in Drive, bleibt sie hier (nie automatisch löschen). */
-const APP_STAND = '21.12.2026 · 12';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
+const APP_STAND = '21.12.2026 · 13';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
 const DRIVE_SPERRORDNER = /^(alt|alte|archiv|old|backup|intern|konzepte?(_intern)?|beispiele?(_ausgefuellt)?|entw(u|ü)rfe?|papierkorb)\b/i;
 const DRIVE_SPERRDATEI = /entwurf|beispiel|_vorlage\.pdf$|\.(pptx?|xlsx?|docx?)$/i;
 const DRIVE_FN = 'https://finhwtlbsavrwllrxcdm.supabase.co/functions/v1/botschafter-drive';
@@ -2292,6 +2298,11 @@ function abgaengeWochen(){
     produkte:Object.values(w.produkte).sort((a, b) => a.name.localeCompare(b.name, 'de')).map(p => ({...p, auftraege:[...p.auftraege].sort()}))}));
 }
 let abgangAnsicht = 'woche';
+// Produktlisten je Woche/Tag eingeklappt (Wunsch Yilmaz 21.12.2026: „endlos lang“) – aufgeklappte bleiben beim Neuzeichnen offen
+const ABGANG_OFFEN = new Set();
+document.addEventListener('toggle', e => { const k = e.target?.dataset?.abgangKlappe; if (!k) return;
+  e.target.open ? ABGANG_OFFEN.add(k) : ABGANG_OFFEN.delete(k);
+  const sum = e.target.querySelector('summary'); if (sum) sum.textContent = sum.textContent.replace(/anzeigen|ausblenden/, e.target.open ? 'ausblenden' : 'anzeigen'); }, true);
 function abgaengeAbschnitt(){
   const grenze = tag(-30), tage = [...new Set(ABGAENGE.map(x => x.tag))].filter(t => t >= grenze);
   const tagesListe = tage.map(t => { const er = SHOPIFY_ERLEDIGT.find(x => x.tag === t), zeilen = ABGAENGE.filter(x => x.tag === t);
@@ -2300,9 +2311,10 @@ function abgaengeAbschnitt(){
           ${er ? `<span class="rueck ja">✓ in Shopify abgebucht · ${esc(person(er.person)?.name || '')}
                   <button class="link-knopf" data-abgang-zurueck="${t}">rückgängig</button></span>`
                : `<button class="knopf gold klein" data-abgang-ok="${t}">In Shopify abgebucht ✓</button>`}</div>
+        <details class="abgang-klappe" data-abgang-klappe="t${t}"${ABGANG_OFFEN.has('t' + t) ? ' open' : ''}><summary>${zeilen.length} ${zeilen.length === 1 ? 'Produkt' : 'Produkte'} anzeigen</summary>
         <table class="produkte" style="margin-top:6px"><tr><th>Produkt</th><th>Art.-Nr.</th><th class="zahl">Menge</th><th>Aufträge</th></tr>
           ${zeilen.map(z => `<tr><td>${esc(z.name)}</td><td>${esc(z.code)}</td><td class="zahl"><b>${Number(z.menge).toLocaleString('de-DE')}</b></td><td class="leise">${esc(z.auftraege)}</td></tr>`).join('')}
-        </table></div>`; }).join('') || '<div class="leer">In den letzten 30 Tagen gab es keine bestätigten Aufträge in Odoo.</div>';
+        </table></details></div>`; }).join('') || '<div class="leer">In den letzten 30 Tagen gab es keine bestätigten Aufträge in Odoo.</div>';
   const wochenListe = abgaengeWochen().map(w => {
     const offen = w.tage.filter(t => !SHOPIFY_ERLEDIGT.some(x => x.tag === t));
     const stueck = w.produkte.reduce((n, p) => n + p.menge, 0), kg = w.produkte.reduce((n, p) => n + rohkakaoKg(p.name) * p.menge, 0);
@@ -2313,9 +2325,10 @@ function abgaengeAbschnitt(){
           ${offen.length ? `<button class="knopf gold klein" data-abgang-woche="${w.montag}">Woche abgebucht ✓</button>` : '<span class="rueck ja">✓ ganze Woche in Shopify abgebucht</span>'}
           <button class="knopf leise klein" data-abgang-excel="${w.montag}">⬇︎ Excel</button></div></div>
       ${offen.length && offen.length < w.tage.length ? `<div class="leise" style="font-size:12px;margin-top:4px">${w.tage.length - offen.length} von ${w.tage.length} Tagen schon abgebucht – offen: ${offen.map(datumDe).join(', ')}</div>` : ''}
+      <details class="abgang-klappe" data-abgang-klappe="w${w.montag}"${ABGANG_OFFEN.has('w' + w.montag) ? ' open' : ''}><summary>${w.produkte.length} ${w.produkte.length === 1 ? 'Produkt' : 'Produkte'} anzeigen</summary>
       <table class="produkte" style="margin-top:6px"><tr><th>Produkt</th><th>Art.-Nr.</th><th class="zahl">Summe</th><th>Aufträge</th></tr>
         ${w.produkte.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.code)}</td><td class="zahl"><b>${p.menge.toLocaleString('de-DE')}</b></td><td class="leise">${esc(p.auftraege.join(', '))}</td></tr>`).join('')}
-      </table></div>`; }).join('') || '<div class="leer">In den letzten Wochen gab es keine bestätigten Aufträge in Odoo.</div>';
+      </table></details></div>`; }).join('') || '<div class="leer">In den letzten Wochen gab es keine bestätigten Aufträge in Odoo.</div>';
   return `<h3 id="abgaenge-bereich">B2B-Abgänge für Shopify</h3>
     <div class="hinweis" style="text-align:left;margin:-4px 0 8px">Bis zum Umstieg auf Odoo: Diese Mengen gingen in bestätigten Odoo-Aufträgen raus
       und werden in Shopify abgebucht. Danach abhaken – so sieht das ganze Team, was schon erledigt ist.</div>
