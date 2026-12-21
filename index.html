@@ -811,6 +811,12 @@ nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:n
   body.leiste-zu .ich .odoo-status{justify-self:center}
   body.leiste-zu .ich .odoo-status .os-text{display:none}
 }
+
+.mail-regel{font-size:12px;color:var(--muted);margin-top:8px}
+.mail-gruppe{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:8px 0 0}
+.mail-fuss{justify-content:space-between;align-items:center;gap:10px}
+.mail-hinweis{font-size:11.5px}
+.mail-mehr[open] summary{margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -1792,7 +1798,8 @@ function mailDokumente(c, art){
   namen.filter(n => dokArten(n).includes(art) && dokLandCode(n)).forEach(n => { const s = dokKernApp(n) + '|' + dokLandCode(n); if (!neueste[s] || zeit(n) > zeit(neueste[s])) neueste[s] = n; });
   Object.values(neueste).forEach(n => (gruppen[dokKernApp(n)] ||= []).push(n));
   const fest = Object.values(gruppen).flatMap(l => { const code = kette.find(k => l.some(n => dokLandCode(n) === k)); return code ? l.filter(n => dokLandCode(n) === code) : []; });
-  const extra = namen.filter(n => !dokLandCode(n) && !dokArten(n).length);
+  // Alles andere lässt sich je Kunde dazunehmen (Wunsch Yilmaz 21.12.2026: flexibler) – ältere Fassungen nicht, die würden nur verwirren
+  const extra = namen.filter(n => !fest.includes(n) && !(Array.isArray(DOKS) && dokAeltere({name:n, updated_at:DOKS.find(d => d.name === n)?.updated_at})));
   return {fest, extra};
 }
 // Häkchen je Kunde (gespeichert am Ort, Feld mail_auswahl): ohne Eintrag = Vorschlag an, Zusatz-Dokumente aus,
@@ -2626,16 +2633,24 @@ function mailKnoepfeHtml(c){
   const haken = (art, name, titel, zusatz, tipp) => `<label class="mail-chip${zusatz ? ' zusatz' : ''}" title="${esc(tipp || name)}"><input type="checkbox" data-mailwahl="${art}" data-name="${esc(name)}"${zusatz ? ' data-zusatz="1"' : ''} ${mailHaken(c, art, name, zusatz) ? 'checked' : ''}><span>${esc(titel)}</span></label>`;
   const L = landOrt(c);
   const kurz = n => dokKernApp(n).replace(/^B2B\s+/i, '') + (dokLandCode(n) && dokLandCode(n) !== L.code ? ` (${{INT:'englisch', EU:'EU'}[dokLandCode(n)] || LAENDER.find(l => l.code === dokLandCode(n))?.name || ''})` : '');
+  const gruppe = n => /Preisliste/i.test(n) ? 'Preislisten' : /Kennenlernen/i.test(n) ? 'Kennenlernen' : /Willkommen/i.test(n) ? 'Willkommen in der Familie' : 'Weitere Dokumente';
+  const REGEL = {begruessung:'Preisliste + Kennenlernen', willkommen:'Preisliste + Willkommen in der Familie + Kakao-Rechner'};
   const zeile = art => { const m = MAILS[art], am = c[m.feld], {fest, extra} = mailDokumente(c, art);
-    const extraAn = extra.filter(n => mailHaken(c, art, n, true)).length;
+    const extraAn = extra.filter(n => mailHaken(c, art, n, true));
+    const geaendert = !!(c.mailAuswahl?.[art] && Object.keys(c.mailAuswahl[art]).length);
+    const gruppen = {}; extra.forEach(n => (gruppen[gruppe(n)] ||= []).push(n));
+    const laedt = !DEMO && !Array.isArray(DOKS);
     return `<div class="mail-karte">
       <div class="mail-kopf"><b>✉ ${m.titel}</b>${am ? `<span class="mail-ok">✓ gesendet ${datumDe(String(am).slice(0, 10))}</span>` : ''}</div>
       ${am ? '' : `<div class="leise mail-zweck">${m.zweck}</div>`}
-      <div class="mail-anh">${fest.map(n => haken(art, n, kurz(n), false, dokAnzeige(n))).join('')}${art === 'willkommen' ? haken(art, MAIL_RECHNER, 'Kakao-Rechner (persönlich)') : ''}
-        ${!fest.length && !DEMO ? '<span class="leise" style="font-size:12.5px">Für dieses Land liegen noch keine passenden Dokumente unter „Dokumente“.</span>' : ''}</div>
-      ${extra.length ? `<details class="mail-mehr"${extraAn ? ' open' : ''}><summary>${extraAn ? `${extraAn} zusätzlich dabei` : `+ ${extra.length} weitere zum Dazunehmen`}</summary>
-        <div class="mail-anh">${extra.map(n => haken(art, n, dokAnzeige(n), true)).join('')}</div></details>` : ''}
-      <div class="mail-fuss"><button class="knopf klein ${am ? 'leise' : ''}" data-akt="mail-${art}">${am ? 'Erneut senden' : 'Senden'}</button></div>
+      <div class="mail-regel">Geht mit – angehakt, ein Klick schaltet an oder aus:</div>
+      <div class="mail-anh">${fest.map(n => haken(art, n, kurz(n), false, dokAnzeige(n))).join('')}${extraAn.map(n => haken(art, n, dokAnzeige(n), true)).join('')}${art === 'willkommen' ? haken(art, MAIL_RECHNER, 'Kakao-Rechner (persönlich)') : ''}
+        ${laedt ? (DOKS?.fehler ? `<span class="fehlt" style="margin:0">Dokumente nicht geladen: ${esc(DOKS.fehler)}</span>` : '<span class="leise" style="font-size:12.5px">Dokumente werden geladen …</span>')
+          : !fest.length && !DEMO ? `<span class="fehlt" style="margin:0">Für ${esc(L.name)} ist unter „Dokumente“ nichts Passendes zugeordnet – unten kannst du Dokumente selbst dazunehmen.</span>` : ''}</div>
+      ${extra.length ? `<details class="mail-mehr"><summary>+ Weitere Dokumente dazunehmen (${extra.length})</summary>
+        ${Object.entries(gruppen).map(([g, l]) => `<div class="mail-gruppe">${esc(g)}</div><div class="mail-anh">${l.map(n => haken(art, n, dokAnzeige(n), true)).join('')}</div>`).join('')}</details>` : ''}
+      <div class="mail-fuss">${geaendert ? `<button class="link-knopf" data-mail-zurueck="${art}" title="Wieder genau den Vorschlag für ${esc(L.name)} nehmen">Vorschlag wiederherstellen</button>` : `<span class="leise mail-hinweis">Vorschlag für ${esc(L.name)}: ${REGEL[art]}</span>`}
+        <button class="knopf klein ${am ? 'leise' : ''}" data-akt="mail-${art}"${laedt ? ' disabled' : ''}>${am ? 'Erneut senden' : 'Senden'}</button></div>
     </div>`; };
   return `<div class="mails"><h4 style="margin:14px 0 6px">Mails an den Kunden</h4>
     ${c.email ? '' : '<div class="fehlt" style="margin-bottom:6px">Für die Mails fehlt noch die E-Mail-Adresse der Ansprechperson.</div>'}
@@ -2646,7 +2661,11 @@ function mailKnoepfeHtml(c){
 async function mailSendenKnopf(c, art, knopf){
   const m = MAILS[art], am = c[m.feld];
   if (!c.email) return toast('Magst du zuerst die E-Mail-Adresse der Ansprechperson eintragen?');
+  // Nie ohne geladene Dokumente senden (21.12.2026: Begrüßungsmail ging ohne Anhang raus, weil die Liste noch lud)
+  if (!DEMO && !Array.isArray(DOKS)) { knopf.disabled = true; knopf.textContent = 'Lädt Dokumente …'; await dokumenteLaden(); knopf.disabled = false; panelZeichnen(c); }
+  if (!DEMO && !Array.isArray(DOKS)) return fehlerZeigen('Die Dokumente ließen sich nicht laden – die Mail ist nicht gesendet.', DOKS?.fehler || 'Bitte gleich noch einmal versuchen.');
   const auswahl = mailAuswahl(c, art);
+  if (!auswahl.dokumente.length && !await frage(`Achtung: „${m.titel}“ hätte KEINEN Anhang (keine Preisliste, kein Dokument${auswahl.rechner ? ', nur den Kakao-Rechner' : ''}).\n\nTrotzdem so senden?`, 'Ohne Anhang senden')) return;
   const text = (am ? `„${m.titel}“ wurde am ${datumDe(String(am).slice(0, 10))} schon gesendet. Noch einmal an ${c.email} senden?`
                    : `„${m.titel}“ jetzt an ${c.email} senden?`)
     + `\n\nDabei: ${[...auswahl.dokumente.map(dokAnzeige), ...(auswahl.rechner ? ['Kakao-Rechner'] : [])].join(', ') || 'keine Anhänge'}`;
@@ -3387,6 +3406,11 @@ panel.addEventListener('change', e => {
   }
   if (e.target.dataset.akt === 'probe-status') { c.proben[+e.target.dataset.i].bestellung = e.target.value; sichern(); badgeSetzen();
     if (e.target.value === 'ja' && c.status !== 'kunde') { c.status = 'kunde'; sichern(); panelZeichnen(c); markerZeichnen(); leisteZeichnen(); toast('Wie schön! Status steht jetzt auf „Kunde“.'); } }
+});
+panel.addEventListener('click', e => {
+  const art = e.target.closest('[data-mail-zurueck]')?.dataset.mailZurueck; if (!art) return;
+  const c = D.cafes.find(x => x.id === auswahl); if (!c) return;
+  const neu = {...(c.mailAuswahl || {})}; delete neu[art]; c.mailAuswahl = neu; sichern(); panelZeichnen(c); toast('Vorschlag wiederhergestellt ✓');
 });
 panel.addEventListener('click', async e => {
   const b = e.target.closest('[data-akt]'); if (!b || b.tagName === 'SELECT') return;
@@ -4598,7 +4622,7 @@ async function start(){
   austauschLaden().then(austauschBadge); setInterval(() => { if (document.hidden) return; const vorher = austauschStand(); austauschLaden().then(() => austauschStand() !== vorher ? austauschNeu() : austauschBadge()); }, 60000);
   legendeZeichnen(); allesZeichnen(); ansichtWechseln('karte');
   googleStandLaden();
-  if (!DEMO) dokumenteLaden();
+  if (!DEMO) dokumenteLaden().then(() => { const c = D.cafes.find(x => x.id === auswahl); if (c && panel.classList.contains('offen')) panelZeichnen(c); });
   setTimeout(() => odooAbgleich(false), 1500);
   odooStatusZeichnen();
   if (istLeitung() && D.antraege.length) setTimeout(() => toast(`🗑️ ${D.antraege.length} ${D.antraege.length === 1 ? 'Ort soll' : 'Orte sollen'} entfernt werden – siehe Erinnerungen.`), 1200);
