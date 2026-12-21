@@ -1732,8 +1732,10 @@ const fuerName = f => { const c = fuerCode(f); return c === 'ALLE' ? 'für alle 
 //   „…Kennenlernen…“ → Begrüßung · „…Willkommen in der Familie…“ → Willkommen · „…Preisliste…“ → beide
 //   Endung _DE/_AT/_NL/_Schweiz/_EU/_EN = Land (laender.json „datei“); ohne Endung = „für alle“ (zum Dazunehmen im Kunden-Fenster)
 const DOK_ART = [[/^Kennenlernen/i, ['begruessung']], [/^Willkommen in der Familie/i, ['willkommen']], [/Preisliste/i, ['begruessung', 'willkommen']]];
-const dokKernApp = n => n.replace(/\.[^.]+$/, '').replace(/_/g, ' ').replace(/^Maya Munay\s+/i, '').replace(/\s+(Schweiz|[A-Z]{2,3})$/, '').trim();
-const dokLandCode = n => { const m = n.replace(/\.[^.]+$/, '').match(/[_ ](Schweiz|[A-Z]{2,3})$/); if (!m) return null;
+// Name aufräumen (21.12.2026): „Maya-Munay_…“/„Maya_Munay_…“ vorne und „– Stand Dezember 2026“ hinten stören die Erkennung nicht mehr
+const dokRein = n => n.replace(/\.[^.]+$/, '').replace(/[_\s]+/g, ' ').replace(/\s*[–-]?\s*Stand\s+[A-Za-zÄÖÜäöü]+\s+\d{4}\s*$/i, '').trim();
+const dokKernApp = n => dokRein(n).replace(/^Maya[\s_-]*Munay\s+/i, '').replace(/\s+(Schweiz|[A-Z]{2,3})$/, '').trim();
+const dokLandCode = n => { const m = dokRein(n).match(/\s(Schweiz|[A-Z]{2,3})$/); if (!m) return null;
   return LAENDER.find(l => (l.datei || l.code) === m[1] || l.code === m[1])?.code || null; };
 const dokArten = n => DOK_ART.find(([r]) => r.test(dokKernApp(n)))?.[1] || [];
 const dokAnzeige = n => { const c = dokLandCode(n); return dokKernApp(n) + (c ? ` · ${{INT:'englisch', EU:'EU'}[c] || LAENDER.find(l => l.code === c)?.name || c}` : ''); };
@@ -1742,7 +1744,11 @@ function mailDokumente(c, art){
   const L = landOrt(c), kette = [L.code, ...(L.ersatz || [])];
   const namen = (Array.isArray(DOKS) ? DOKS : []).map(d => d.name).filter(n => /\.pdf$/i.test(n));
   const gruppen = {};
-  namen.filter(n => dokArten(n).includes(art) && dokLandCode(n)).forEach(n => (gruppen[dokKernApp(n)] ||= []).push(n));
+  // Gibt es ein Dokument für dasselbe Land mehrfach (alte und neue Fassung), geht nur die zuletzt hochgeladene mit
+  const zeit = n => String((Array.isArray(DOKS) ? DOKS : []).find(d => d.name === n)?.updated_at || '');
+  const neueste = {};
+  namen.filter(n => dokArten(n).includes(art) && dokLandCode(n)).forEach(n => { const s = dokKernApp(n) + '|' + dokLandCode(n); if (!neueste[s] || zeit(n) > zeit(neueste[s])) neueste[s] = n; });
+  Object.values(neueste).forEach(n => (gruppen[dokKernApp(n)] ||= []).push(n));
   const fest = Object.values(gruppen).flatMap(l => { const code = kette.find(k => l.some(n => dokLandCode(n) === k)); return code ? l.filter(n => dokLandCode(n) === code) : []; });
   const extra = namen.filter(n => !dokLandCode(n) && !dokArten(n).length);
   return {fest, extra};
