@@ -732,6 +732,43 @@ nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:n
   .karten-knoepfe{top:10px;right:10px;gap:8px}
   .karten-knoepfe .knopf{padding:9px 13px;font-size:14px}
 }
+/* Google Drive (21.12.2026) */
+.drive-kopf{display:flex;gap:12px;align-items:flex-start}
+.drive-logo{width:34px;height:34px;border-radius:10px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;flex:none;color:var(--accent)}
+.drive-logo svg{width:19px;height:19px}
+.drive-knoepfe{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.drive-verkn{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.drive-verkn .tag{margin:0}
+.dok-marke.drive{background:#eaf1fb;border-color:#c9daf2;color:#2f5fae}
+#drive-dialog{position:fixed;inset:0;background:rgba(40,28,18,.32);backdrop-filter:blur(2px);z-index:2550;display:grid;place-items:center;padding:16px}
+.dw-karte{width:min(640px,100%);display:flex;flex-direction:column;gap:10px;max-height:min(760px,calc(100dvh - 32px))}
+.dw-kopf{display:flex;justify-content:space-between;align-items:center;font-size:17px}
+.dw-suche{max-width:none!important;width:100%}
+.dw-suche input{width:100%;height:40px;border:1px solid var(--line-strong);border-radius:10px;padding:0 12px 0 36px;background:var(--panel)}
+.dw-pfad{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:13px;color:var(--muted)}
+.dw-pfad button{border:0;background:none;padding:3px 6px;border-radius:7px;color:var(--fg);font-weight:500}
+.dw-pfad button:hover{background:var(--panel-3)}
+.dw-liste{flex:1 1 auto;min-height:180px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.dw-leer{padding:28px;text-align:center}
+.dw-zeile{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:14px}
+.dw-zeile:last-child{border-bottom:0}
+.dw-zeile:hover{background:var(--panel-2)}
+.dw-zeile input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+.dw-sym{width:30px;font-size:10px;font-weight:700;color:var(--accent);text-align:center;flex:none}
+.dw-zeile.ordner .dw-sym{font-size:17px}
+.dw-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.dw-name small{display:block;color:var(--muted);font-size:12px}
+.dw-pfeil{color:var(--muted);font-size:18px}
+.dw-marke{font-size:11px;border-radius:999px;padding:2px 8px;white-space:nowrap;border:1px solid var(--line)}
+.dw-marke.ok{background:#eef4ea;color:#3d6b34;border-color:#cfe0c4}
+.dw-marke.neu{background:#eaf1fb;color:#2f5fae;border-color:#c9daf2}
+.dw-marke.warn{background:#fdf3e7;color:#8a5a1a;border-color:#f0d9b5}
+.dw-fuss{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dw-hinweis{font-size:12px}
+@media (max-width:760px){
+  #drive-dialog{padding:0;place-items:end stretch}
+  .dw-karte{width:100%;max-height:92dvh;border-radius:20px 20px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
@@ -1671,6 +1708,7 @@ async function dokumenteLaden(){
   // Fehlt die Tabelle noch (schema.sql nicht ausgeführt), bleiben die Dokumente trotzdem nutzbar
   dokInfoFehlt = !!info.error;
   DOKINFO = Object.fromEntries((info.data || []).map(i => [i.name, i]));
+  if (istLeitung()) await driveVLaden();
 }
 const dokPasst = d => dokFilter === 'alle' || (dokFilter === 'lernen' ? !!DOKINFO[d.name]?.lernen : dokArten(d.name).includes(dokFilter === 'begruessungsmail' ? 'begruessung' : 'willkommen'));
 // Zuordnung je Mail + „für alle / EU / Schweiz“ – welche Dokumente rausgehen, entscheidet die Brücke beim Senden (Land des Kunden)
@@ -1730,7 +1768,7 @@ function dokZeile(d, leitung){
     <span class="dok-sym">${/\.pdf$/i.test(d.name) ? 'PDF' : /\.(png|jpe?g|webp)$/i.test(d.name) ? 'BILD' : 'DATEI'}</span>
     <div class="info"><div class="name">${esc(dokName(d.name))}</div>
       ${i.beschreibung ? `<div class="dok-text">${esc(i.beschreibung)}</div>` : ''}
-      <div class="klein">${dokArten(d.name).includes('begruessung') ? '<span class="dok-marke">✉ Begrüßung</span>' : ''}${dokArten(d.name).includes('willkommen') ? '<span class="dok-marke">✉ Willkommen</span>' : ''}${DOKVORLAGEN.has(d.name) ? '<span class="dok-marke persoenlich" title="Wird beim Senden mit Café, Botschafter, Kontakt und Foto ergänzt">✨ persönlich</span>' : ''}${dokLandCode(d.name) ? `<span class="dok-marke land">📍 ${esc(LAENDER.find(l => l.code === dokLandCode(d.name))?.name || '')}</span>` : (/\.pdf$/i.test(d.name) && !dokArten(d.name).length ? '<span class="dok-marke land">zum Dazunehmen</span>' : '')}${i.lernen ? '<span class="dok-marke lernen">Zum Lernen</span>' : ''}${dokGroesse(d.metadata?.size)}${d.updated_at ? ' · ' + datumDe(String(d.updated_at).slice(0, 10)) : ''}</div></div>
+      <div class="klein">${DRIVE_V?.dateien?.[d.name] ? '<span class="dok-marke drive" title="aus Google Drive">Drive</span>' : ''}${dokArten(d.name).includes('begruessung') ? '<span class="dok-marke">✉ Begrüßung</span>' : ''}${dokArten(d.name).includes('willkommen') ? '<span class="dok-marke">✉ Willkommen</span>' : ''}${DOKVORLAGEN.has(d.name) ? '<span class="dok-marke persoenlich" title="Wird beim Senden mit Café, Botschafter, Kontakt und Foto ergänzt">✨ persönlich</span>' : ''}${dokLandCode(d.name) ? `<span class="dok-marke land">📍 ${esc(LAENDER.find(l => l.code === dokLandCode(d.name))?.name || '')}</span>` : (/\.pdf$/i.test(d.name) && !dokArten(d.name).length ? '<span class="dok-marke land">zum Dazunehmen</span>' : '')}${i.lernen ? '<span class="dok-marke lernen">Zum Lernen</span>' : ''}${dokGroesse(d.metadata?.size)}${d.updated_at ? ' · ' + datumDe(String(d.updated_at).slice(0, 10)) : ''}</div></div>
     <div class="dok-knoepfe"><button class="knopf klein" data-dok-auf="${esc(d.name)}">Öffnen</button>
       ${leitung && !dokInfoFehlt ? `<button class="knopf klein" data-dok-bearb="${esc(d.name)}">${offen ? 'Schließen' : 'Bearbeiten'}</button>` : ''}
       ${leitung ? `<button class="weg" data-dok-weg="${esc(d.name)}" title="Dokument löschen" aria-label="Dokument löschen">×</button>` : ''}</div>
@@ -1762,6 +1800,7 @@ async function dokumenteZeichnen(neu){
         <div class="karten-liste">${sichtbar.map(d => dokZeile(d, leitung)).join('')
         || `<div class="leer">${alle.length ? 'In diesem Bereich liegt noch nichts.' : 'Noch keine Dokumente.'}</div>`}</div>`}
     ${leitung && !DEMO && dokInfoFehlt ? '<div class="leise" style="margin-top:10px;font-size:13px">Für die Zuordnung zu den Mails und „Zum Lernen“ bitte einmal die neue schema.sql in Supabase ausführen.</div>' : ''}
+    ${leitung ? driveBox() : ''}
     ${leitung && !DEMO ? `<div class="neu-box" style="margin-top:14px">
       <b>Dokument hinzufügen</b> <span class="leise" style="font-size:13px">(nur Teamleitung · PDF oder Bild · gleicher Name ersetzt die alte Version · zu einem PDF gehört ggf. eine „….vorlage.json“ – einfach mit auswählen, dann wird es beim Senden persönlich)</span>
       <div class="dok-ablage" id="dok-ablage">Dateien hierher ziehen – oder auswählen (mehrere auf einmal mit Cmd bzw. Shift)</div>
@@ -1820,6 +1859,210 @@ document.getElementById('seite-dokumente').addEventListener('click', async e => 
     }
     toast(dateien.length === 1 ? 'Dokument hochgeladen ✓ – unter „Bearbeiten“ kannst du es einem Bereich zuordnen.' : `${dateien.length} Dokumente hochgeladen ✓`);
     return dokumenteZeichnen(true);
+  }
+});
+
+/* ---------- Google Drive: Dokumente direkt aus unserer Drive holen und Ordner verknüpfen (Wunsch Yilmaz 21.12.2026) ----------
+   Die Brücke „botschafter-drive“ (Dschungel-Supabase) liest Drive als die angemeldete Person, nur lesend. Verknüpfte Ordner und
+   welche Datei aus welcher Drive-Datei kam, stehen in dokumente/drive/verknuepfung.json. In Drive wird nie etwas geändert;
+   fehlt eine Datei später in Drive, bleibt sie hier (nie automatisch löschen). */
+const DRIVE_FN = 'https://finhwtlbsavrwllrxcdm.supabase.co/functions/v1/botschafter-drive';
+const DRIVE_MERK = 'drive/verknuepfung.json';
+let DRIVE_V = null, DW = null, driveAbgleichLaeuft = false;
+const driveLeer = () => ({ordner:[], dateien:{}});
+const driveDatum = t => t ? new Date(t).toLocaleDateString('de-DE', {day:'2-digit', month:'2-digit', year:'numeric'}) : '';
+function driveDemo(b){
+  const o = id => ({id, ordner:true, name:{b2b:'B2B Unterlagen', preis:'Preislisten', neu:'Neu'}[id], mime:'application/vnd.google-apps.folder'});
+  const f = (id, name, t) => ({id, name, ordner:false, mime:'application/pdf', geaendert:t, google:/Kennen/.test(name)});
+  if (b.aktion === 'start') return {start:[{id:'root', name:'Meine Ablage', art:'ablage'}, {id:'geteilt', name:'Maya Munay (geteilte Ablage)', art:'geteilt'}]};
+  if (b.aktion === 'ordner') {
+    const inhalt = {root:[o('b2b')], geteilt:[o('b2b')], b2b:[o('preis'), f('d1', 'Kennenlernen Maya Munay_DE.pdf', '2026-12-18T10:00:00Z'), f('d2', 'Portfolio Kakao.pdf', '2026-12-02T10:00:00Z')],
+      preis:[o('neu'), f('d3', 'Preisliste_DE.pdf', '2026-12-20T10:00:00Z'), f('d4', 'Preisliste_Schweiz.pdf', '2026-12-20T10:00:00Z')], neu:[f('d5', 'Preisliste_EU.pdf', '2026-12-21T08:00:00Z')]}[b.ordner_id] || [];
+    return {ordner:{id:b.ordner_id, name:{root:'Meine Ablage', geteilt:'Maya Munay (geteilte Ablage)'}[b.ordner_id] || o(b.ordner_id).name}, eintraege:inhalt};
+  }
+  if (b.aktion === 'suche') return {eintraege:[f('d3', 'Preisliste_DE.pdf', '2026-12-20T10:00:00Z')]};
+  if (b.aktion === 'laden') return {datei:{id:b.datei_id, name:'', mime:'application/pdf', geaendert:new Date().toISOString()}, b64:btoa('%PDF-1.4')};
+  return {};
+}
+async function driveRuf(body){
+  if (DEMO) { await new Promise(r => setTimeout(r, 250)); return driveDemo(body); }
+  const {data:{session}} = await sb.auth.getSession();
+  if (!session) throw new Error('Bitte neu anmelden.');
+  let r;
+  try { r = await fetch(DRIVE_FN, {method:'POST', headers:{Authorization:'Bearer ' + session.access_token, 'Content-Type':'application/json'}, body:JSON.stringify(body)}); }
+  catch { throw new Error('Die Drive-Verbindung ist gerade nicht erreichbar.'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.fehler || `Fehler ${r.status}`);
+  return j;
+}
+async function driveVLaden(){
+  if (DEMO || !sb) return DRIVE_V ||= driveLeer();
+  const {data, error} = await sb.storage.from(DOK_BUCKET).download(DRIVE_MERK + '?t=' + Date.now()).catch(e => ({error:e}));
+  if (error || !data) return DRIVE_V = driveLeer();
+  try { const j = JSON.parse(await data.text()); DRIVE_V = {ordner:Array.isArray(j.ordner) ? j.ordner : [], dateien:j.dateien && typeof j.dateien === 'object' ? j.dateien : {}}; }
+  catch { DRIVE_V = driveLeer(); }
+  return DRIVE_V;
+}
+async function driveVSpeichern(){
+  if (DEMO || !sb) return;
+  const {error} = await sb.storage.from(DOK_BUCKET).upload(DRIVE_MERK, new Blob([JSON.stringify(DRIVE_V)], {type:'application/json'}), {upsert:true, contentType:'application/json'});
+  if (error) throw new Error('Die Drive-Verknüpfung ließ sich nicht speichern: ' + error.message);
+}
+// Eine Drive-Datei als Dokument übernehmen (gleicher Name ersetzt die alte Version – wie beim Hochladen)
+async function driveUebernehmen(e, ordnerId){
+  const j = await driveRuf({aktion:'laden', datei_id:e.id});
+  const ziel = dokSchluessel(j.datei.name || e.name);
+  if (!DEMO) {
+    const bytes = Uint8Array.from(atob(j.b64), c => c.charCodeAt(0));
+    const {error} = await sb.storage.from(DOK_BUCKET).upload(ziel, new Blob([bytes], {type:j.datei.mime}), {upsert:true, contentType:j.datei.mime});
+    if (error) throw new Error(`„${e.name}“ ließ sich nicht speichern: ${error.message}`);
+  }
+  DRIVE_V.dateien[ziel] = {id:e.id, geaendert:j.datei.geaendert || e.geaendert || '', ordner:ordnerId || null, name:e.name};
+  return ziel;
+}
+// Was ist mit dieser Drive-Datei hier? neu · da (gleich) · neuer (in Drive geändert) · name (gleicher Name, nicht aus Drive)
+function driveZustand(e){
+  const ziel = dokSchluessel(e.name), v = DRIVE_V?.dateien?.[ziel], da = Array.isArray(DOKS) && DOKS.some(d => d.name === ziel);
+  if (!da) return 'neu';
+  if (!v || v.id !== e.id) return 'name';
+  return (e.geaendert && v.geaendert && e.geaendert > v.geaendert) ? 'neuer' : 'da';
+}
+function driveBox(){
+  const v = DRIVE_V || driveLeer();
+  return `<div class="neu-box drive-box" style="margin-top:14px">
+    <div class="drive-kopf"><span class="drive-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M8.5 3h7l6 10.5-3.5 6h-12L2.5 13.5z"/><path d="M8.5 3 12 9.5M15.5 3 9 13.5h12.5M6 19.5l6-10"/></svg></span>
+      <div><b>Aus Google Drive</b><div class="leise" style="font-size:12.5px">Dateien aus unserer Drive übernehmen oder ganze Ordner verknüpfen – Drive selbst bleibt unverändert.</div></div></div>
+    <div class="drive-knoepfe"><button class="knopf klein" data-drive-auf>Aus Drive wählen</button>
+      ${v.ordner.length ? `<button class="knopf klein leise" data-drive-abgleich${driveAbgleichLaeuft ? ' disabled' : ''}>${driveAbgleichLaeuft ? 'Gleicht ab …' : '⟳ Mit Drive abgleichen'}</button>` : ''}</div>
+    ${v.ordner.length ? `<div class="drive-verkn"><span class="leise" style="font-size:12.5px">Verknüpfte Ordner:</span>
+      ${v.ordner.map(o => `<span class="tag"><button class="link-knopf" style="padding:0;text-decoration:none" data-drive-oeffnen="${esc(o.id)}" data-drive-name="${esc(o.name)}">📁 ${esc(o.name)}</button>
+        <button data-drive-loesen="${esc(o.id)}" title="Verknüpfung lösen (Dokumente bleiben)" aria-label="Verknüpfung lösen">×</button></span>`).join('')}</div>` : ''}
+  </div>`;
+}
+function driveDialogZeichnen(){
+  let el = document.getElementById('drive-dialog');
+  if (!DW) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'drive-dialog'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Aus Google Drive wählen'); document.body.appendChild(el); }
+  const hier = DW.pfad.at(-1), verkn = hier && DRIVE_V.ordner.some(o => o.id === hier.id);
+  const dateien = (DW.eintraege || []).filter(e => !e.ordner), wahl = DW.wahl.size;
+  const marke = {neu:'', da:'<span class="dw-marke ok">schon da</span>', neuer:'<span class="dw-marke neu">neuer in Drive</span>', name:'<span class="dw-marke warn">ersetzt Gleichnamiges</span>'};
+  el.innerHTML = `<div class="rg-karte dw-karte">
+    <div class="dw-kopf"><b>Aus Google Drive</b><button class="rg-zu" data-dw-zu aria-label="Schließen">×</button></div>
+    <label class="suche-feld dw-suche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" id="dw-q" placeholder="In Drive suchen …" value="${esc(DW.suche || '')}" enterkeyhint="search"></label>
+    <div class="dw-pfad"><button data-dw-pfad="-1">Start</button>${DW.pfad.map((p, i) => `<span>›</span><button data-dw-pfad="${i}">${esc(p.name)}</button>`).join('')}${DW.suche ? '<span>›</span><b>Suche</b>' : ''}</div>
+    <div class="dw-liste">${DW.laedt ? '<div class="leise dw-leer">Lade …</div>' : DW.fehler ? `<div class="fehlt">${esc(DW.fehler)}</div>`
+      : !(DW.eintraege || []).length ? '<div class="leise dw-leer">Hier liegen keine PDFs, Bilder oder Google-Dokumente.</div>'
+      : DW.eintraege.map(e => e.ordner || e.start
+        ? `<button class="dw-zeile ordner" data-dw-ordner="${esc(e.id)}" data-dw-name="${esc(e.name)}"><span class="dw-sym">${e.art === 'geteilt' ? '👥' : '📁'}</span><span class="dw-name">${esc(e.name)}</span>${DRIVE_V.ordner.some(o => o.id === e.id) ? '<span class="dw-marke ok">verknüpft</span>' : ''}<span class="dw-pfeil">›</span></button>`
+        : `<label class="dw-zeile"><input type="checkbox" data-dw-wahl="${esc(e.id)}" ${DW.wahl.has(e.id) ? 'checked' : ''}><span class="dw-sym">${/^image\//.test(e.mime) ? '🖼' : 'PDF'}</span>
+            <span class="dw-name">${esc(e.name)}<small>${e.google ? 'Google-Dokument · wird als PDF übernommen · ' : ''}${driveDatum(e.geaendert)}</small></span>${marke[driveZustand(e)]}</label>`).join('')}</div>
+    <div class="dw-fuss">
+      ${hier && !DW.suche ? `<button class="knopf klein leise" data-dw-verkn>${verkn ? '✓ Ordner verknüpft – lösen' : '🔗 Diesen Ordner verknüpfen'}</button>` : '<span></span>'}
+      <div style="display:flex;gap:8px;align-items:center">${dateien.length ? `<button class="link-knopf" data-dw-alle>${dateien.every(e => DW.wahl.has(e.id)) ? 'keine' : 'alle'} wählen</button>` : ''}
+        <button class="knopf" data-dw-los ${wahl && !DW.arbeitet ? '' : 'disabled'}>${DW.arbeitet ? 'Übernimmt …' : `Übernehmen${wahl ? ` (${wahl})` : ''}`}</button></div></div>
+    ${hier && !DW.suche ? '<div class="leise dw-hinweis">Verknüpfte Ordner gleichst du später mit einem Klick ab: Neues und Geändertes kommt dazu, nichts wird gelöscht.</div>' : ''}
+  </div>`;
+}
+async function driveOeffnen(ordner){
+  DW = {pfad:[], eintraege:[], wahl:new Map(), laedt:true, suche:''};
+  if (!DRIVE_V) await driveVLaden();
+  driveDialogZeichnen();
+  if (ordner) return driveOrdner(ordner.id, ordner.name, true);
+  try { const j = await driveRuf({aktion:'start'}); DW.eintraege = j.start.map(s => ({...s, ordner:true, start:true})); }
+  catch (e) { DW.fehler = e.message; }
+  DW.laedt = false; driveDialogZeichnen();
+}
+async function driveOrdner(id, name, neu){
+  if (!DW) return;
+  if (neu) DW.pfad = [{id, name}];
+  else { const i = DW.pfad.findIndex(p => p.id === id); DW.pfad = i >= 0 ? DW.pfad.slice(0, i + 1) : [...DW.pfad, {id, name}]; }
+  DW.suche = ''; DW.laedt = true; DW.fehler = ''; driveDialogZeichnen();
+  try { const j = await driveRuf({aktion:'ordner', ordner_id:id}); DW.eintraege = j.eintraege; if (j.ordner?.name) DW.pfad.at(-1).name = j.ordner.name; }
+  catch (e) { DW.fehler = e.message; DW.eintraege = []; }
+  DW.laedt = false; driveDialogZeichnen();
+}
+async function driveAbgleichen(){
+  if (driveAbgleichLaeuft || !DRIVE_V?.ordner.length) return;
+  driveAbgleichLaeuft = true; dokumenteZeichnen();
+  try {
+    const plan = [];
+    for (const o of DRIVE_V.ordner) {
+      const j = await driveRuf({aktion:'ordner', ordner_id:o.id});
+      j.eintraege.filter(e => !e.ordner).forEach(e => { const z = driveZustand(e); if (z !== 'da') plan.push({e, o, z}); });
+    }
+    if (!plan.length) { toast('Alles aktuell ✓ – in den verknüpften Ordnern gibt es nichts Neues.'); return; }
+    const n = z => plan.filter(p => p.z === z).length;
+    const text = [n('neu') && `${n('neu')} neu`, n('neuer') && `${n('neuer')} in Drive geändert`, n('name') && `${n('name')} ersetzen ein gleichnamiges Dokument`].filter(Boolean).join(', ');
+    if (!await frage(`Aus Drive übernehmen: ${text}?\n\n${plan.slice(0, 12).map(p => '• ' + p.e.name).join('\n')}${plan.length > 12 ? '\n…' : ''}`, 'Übernehmen')) return;
+    let ok = 0; const fehler = [];
+    for (const p of plan) { try { await driveUebernehmen(p.e, p.o.id); ok++; } catch (e) { fehler.push(e.message); } }
+    await driveVSpeichern();
+    if (fehler.length) fehlerZeigen(`${ok} übernommen, ${fehler.length} nicht:`, fehler.join('\n'));
+    else toast(`${ok} Dokument${ok === 1 ? '' : 'e'} aus Drive übernommen ✓`);
+    DOKS = null;
+  } catch (e) { fehlerZeigen('Der Abgleich mit Drive hat nicht geklappt:', e.message); }
+  finally { driveAbgleichLaeuft = false; dokumenteZeichnen(); }
+}
+document.getElementById('seite-dokumente').addEventListener('click', async e => {
+  if (!istLeitung()) return;
+  if (e.target.closest('[data-drive-auf]')) return driveOeffnen();
+  if (e.target.closest('[data-drive-abgleich]')) return driveAbgleichen();
+  const auf = e.target.closest('[data-drive-oeffnen]');
+  if (auf) return driveOeffnen({id:auf.dataset.driveOeffnen, name:auf.dataset.driveName});
+  const loesen = e.target.closest('[data-drive-loesen]')?.dataset.driveLoesen;
+  if (loesen) {
+    const o = DRIVE_V.ordner.find(x => x.id === loesen);
+    if (!await frage(`Verknüpfung mit „${o?.name || 'Ordner'}“ lösen? Die Dokumente bleiben hier, nur der Abgleich hört auf.`, 'Lösen')) return;
+    DRIVE_V.ordner = DRIVE_V.ordner.filter(x => x.id !== loesen);
+    try { await driveVSpeichern(); toast('Verknüpfung gelöst.'); } catch (err) { fehlerZeigen('Hat nicht geklappt:', err.message); }
+    dokumenteZeichnen();
+  }
+});
+document.addEventListener('click', async e => {
+  if (!DW || !e.target.closest('#drive-dialog')) return;
+  if (e.target.id === 'drive-dialog' || e.target.closest('[data-dw-zu]')) { DW = null; return driveDialogZeichnen(); }
+  const ord = e.target.closest('[data-dw-ordner]');
+  if (ord) return driveOrdner(ord.dataset.dwOrdner, ord.dataset.dwName, !DW.pfad.length);
+  const pf = e.target.closest('[data-dw-pfad]');
+  if (pf) { const i = +pf.dataset.dwPfad; if (i < 0) return driveOeffnen(); const p = DW.pfad[i]; return driveOrdner(p.id, p.name); }
+  if (e.target.closest('[data-dw-alle]')) {
+    const dateien = DW.eintraege.filter(x => !x.ordner), alle = dateien.every(x => DW.wahl.has(x.id));
+    dateien.forEach(x => alle ? DW.wahl.delete(x.id) : DW.wahl.set(x.id, x)); return driveDialogZeichnen();
+  }
+  if (e.target.closest('[data-dw-verkn]')) {
+    const hier = DW.pfad.at(-1), da = DRIVE_V.ordner.some(o => o.id === hier.id);
+    DRIVE_V.ordner = da ? DRIVE_V.ordner.filter(o => o.id !== hier.id) : [...DRIVE_V.ordner, {id:hier.id, name:hier.name}];
+    try { await driveVSpeichern(); toast(da ? 'Verknüpfung gelöst.' : `„${hier.name}“ ist verknüpft ✓ – unter Dokumente „Mit Drive abgleichen“.`); }
+    catch (err) { fehlerZeigen('Hat nicht geklappt:', err.message); }
+    driveDialogZeichnen(); return dokumenteZeichnen();
+  }
+  if (e.target.closest('[data-dw-los]') && DW.wahl.size && !DW.arbeitet) {
+    DW.arbeitet = true; driveDialogZeichnen();
+    const ordnerId = DW.suche ? null : DW.pfad.at(-1)?.id || null;
+    let ok = 0; const fehler = [];
+    for (const x of DW.wahl.values()) { try { await driveUebernehmen(x, ordnerId); ok++; } catch (err) { fehler.push(err.message); } }
+    try { await driveVSpeichern(); } catch (err) { fehler.push(err.message); }
+    DW = null; driveDialogZeichnen();
+    if (fehler.length) fehlerZeigen(`${ok} übernommen, ${fehler.length} nicht:`, fehler.join('\n'));
+    else toast(DEMO ? `Demo: ${ok} Datei${ok === 1 ? '' : 'en'} gewählt – in der echten App liegen sie jetzt unter Dokumente.` : `${ok} Dokument${ok === 1 ? '' : 'e'} aus Drive übernommen ✓`);
+    DOKS = DEMO ? DOKS : null; return dokumenteZeichnen();
+  }
+});
+document.addEventListener('change', e => {
+  const w = e.target.closest?.('[data-dw-wahl]'); if (!w || !DW) return;
+  const x = DW.eintraege.find(y => y.id === w.dataset.dwWahl);
+  if (w.checked && x) DW.wahl.set(x.id, x); else DW.wahl.delete(w.dataset.dwWahl);
+  driveDialogZeichnen();
+});
+document.addEventListener('keydown', async e => {
+  if (!DW) return;
+  if (e.key === 'Escape') { DW = null; return driveDialogZeichnen(); }
+  if (e.key === 'Enter' && e.target.id === 'dw-q') {
+    const q = e.target.value.trim(); if (q.length < 2) return toast('Bitte mindestens zwei Zeichen.');
+    DW.suche = q; DW.laedt = true; DW.fehler = ''; driveDialogZeichnen();
+    try { DW.eintraege = (await driveRuf({aktion:'suche', q})).eintraege; } catch (err) { DW.fehler = err.message; DW.eintraege = []; }
+    DW.laedt = false; driveDialogZeichnen(); document.getElementById('dw-q')?.focus();
   }
 });
 
