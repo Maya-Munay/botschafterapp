@@ -524,6 +524,214 @@ table.modell th.gruppe,table.modell td.gruppe{border-left:1px solid var(--linie)
 table.modell td.treffer{background:var(--gold-hell);font-weight:700}
 .produkte .rueck{white-space:nowrap}
 @media (max-width:620px){ .prov-zahlen{grid-template-columns:1fr 1fr} .prov-zahlen.drei{grid-template-columns:1fr} .nur-breit{display:none} }
+
+/* =====================================================================
+   DSCHUNGEL-LOOK (Wunsch Yilmaz 21.12.2026)
+   Liegt als letzte Schicht über allem davor: gleiche Farben, Schrift und Ruhe wie im Dschungel.
+   Groß: Navigation links als Seitenleiste. Handy: 4 Reiter + „Mehr“ unten, Suche in eigener Zeile.
+   Block weglassen = alter Look.
+   ===================================================================== */
+:root{
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --bg:#f6f2eb; --panel:#fffdfa; --panel-2:#f8f4ed; --panel-3:#f1ebe1;
+  --fg:#241f1a; --muted:#6e6558; --line:#e9e1d4; --line-strong:#d9cdb9;
+  --accent:#a85a2a; --accent-strong:#8e4a20; --on-accent:#fffaf4; --tint-accent:rgba(168,90,42,.09);
+  --ok:#4f7f45; --warn:#a66a12; --bad:#b04636;
+  --side:#fbf8f3; --side-active:#f1e9dc; --side-hover:#f5efe5; --side-line:#ece4d7;
+  --shadow:0 1px 2px rgba(74,52,30,.05),0 0 0 1px rgba(74,52,30,.015);
+  --shadow-hover:0 10px 28px rgba(74,52,30,.10),0 2px 6px rgba(74,52,30,.05);
+  --shadow-pop:0 28px 70px rgba(60,40,20,.20),0 4px 14px rgba(60,40,20,.08);
+  --ring:0 0 0 3px rgba(168,90,42,.26);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --seitenleiste:232px;
+  /* alte Namen zeigen auf die neuen Werte */
+  --kakao:#2a241e; --kakao-2:#4a3f35; --creme:var(--bg); --papier:var(--panel); --linie:var(--line);
+  --text:var(--fg); --leise:var(--muted); --gold:#a8812c; --gold-hell:#f4ead3;
+  --radius:14px; --schatten:var(--shadow-hover); --schatten-klein:var(--shadow); --schatten-mittel:var(--shadow-hover); --fokus:var(--ring);
+}
+html,body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14.5px;line-height:1.5}
+b,strong{font-weight:600}
+::selection{background:rgba(168,90,42,.18)}
+
+/* Überschriften wie im Dschungel: klare Sans, eng, nicht fett */
+.seite h2,.panel-kopf h2,.rg-karte h2,.login-karte h1,.cafe-karte .name,.liste-kopf h2,.seite h3,.ds-inhalt h3{
+  font-family:var(--sans);letter-spacing:-.015em;color:var(--fg)}
+.seite h2{font-size:24px;font-weight:650;margin:2px 0 18px}
+.seite h3{font-size:16px;font-weight:600}
+.panel-kopf h2{font-size:20px;font-weight:650}
+.rg-karte h2{font-size:19px;font-weight:650}
+.cafe-karte .name{font-size:15.5px;font-weight:600}
+.kennzahl b{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1;color:var(--fg);font-variant-numeric:tabular-nums;margin-bottom:6px}
+.kennzahl span{color:var(--muted);font-size:12.5px}
+
+/* Flächen: warmes Papier statt reinem Weiß */
+.chip,.icon-knopf,.hilfe-knopf,.knopf.leise,.knopf.rot,.reiter button,.tag,.inline input,.inline select,#leiste input[type=search],#leiste select,
+.feld input,.feld select,.feld textarea,select,.prov-zahlen div,.produkte,.odoo-stand,.vs-zeile,.abgang-tag,.so-gehts,.odoo-status,
+.dok-marke.land,.spin,.leg-sym{background-color:var(--panel)}
+.chip,.icon-knopf,.hilfe-knopf,.knopf.leise,.reiter button,.tag,.inline input,.inline select,#leiste input[type=search],#leiste select,
+.feld input,.feld select,.feld textarea,.odoo-status{border-color:var(--line-strong)}
+.eintrag{background:var(--panel-2);border-color:var(--line)}
+
+/* Knöpfe */
+.knopf{background:var(--accent);color:var(--on-accent);font-weight:600;border-radius:10px;box-shadow:none;transition:background .15s var(--ease),transform .08s,box-shadow .15s}
+.knopf:hover{background:var(--accent-strong);filter:none}
+.knopf.gold{background:var(--gold);color:#fffaf2}
+.knopf.gold:hover{background:#8f6c22}
+.knopf.leise{color:var(--fg);background:var(--panel)}
+.knopf.leise:hover{background:var(--panel-2);border-color:var(--line-strong)}
+.knopf.rot{color:var(--bad);border-color:#ecc9c1}
+.knopf.rot:hover{background:#fbefec}
+.icon-knopf,.hilfe-knopf{color:var(--fg);font-weight:600}
+.icon-knopf:hover,.hilfe-knopf:hover{background:var(--panel-2);border-color:var(--line-strong)}
+.chip{color:var(--fg);font-weight:500}
+.chip:hover{border-color:var(--muted)}
+.chip.an,.tag.an,.reiter button.aktiv{background:var(--tint-accent);border-color:rgba(168,90,42,.45);color:var(--accent-strong)}
+.reiter button{font-weight:500;color:var(--muted)}
+.chip small{background:var(--panel-3);color:var(--muted)}
+#finden-knopf{background:var(--panel);color:var(--fg);border:1px solid var(--line-strong)}
+#finden-knopf:hover{background:var(--panel-2)}
+:focus-visible{box-shadow:var(--ring)!important}
+.feld input:focus,.feld select:focus,.feld textarea:focus,.inline input:focus,.inline select:focus,#leiste input:focus,#leiste select:focus{border-color:var(--accent);box-shadow:var(--ring)}
+.schalter input{accent-color:var(--accent)}
+.feld{color:var(--muted);font-weight:500}
+
+/* Karten, Listen, Tabellen */
+.cafe-karte,.chronik-zeile,.kennzahl,table.team,.produkte,.leer,.prov-zahlen div,.abgang-tag,.odoo-stand,.so-gehts{border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px}
+.cafe-karte,.chronik-zeile{transition:box-shadow .18s var(--ease),border-color .18s,transform .12s var(--ease)}
+.cafe-karte:hover,.chronik-zeile:hover{border-color:var(--line-strong);box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+.kennzahl{background:var(--panel);padding:16px 16px 14px}
+.kennzahlen{gap:12px}
+.leer{border-style:dashed;box-shadow:none;background:var(--panel)}
+table.team th,.produkte th{background:var(--panel-2);color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em}
+table.team td,table.team th,.produkte td,.produkte th{border-bottom-color:var(--line)}
+table.team tr:last-child td,.produkte tr:last-child td{border-bottom:0}
+table.team tbody tr:hover td,.produkte tbody tr:hover td{background:var(--panel-2)}
+.prov-zahlen .gold,.vs-box,.ohne-punkt{background:#f7efdc;border-color:#ead9b0}
+.status-pille{font-weight:600;letter-spacing:.1px}
+.abschnitt{border-top-color:var(--line)}
+.abschnitt h4{color:var(--muted);font-size:11.5px;letter-spacing:.08em}
+
+/* Seiten */
+.seite{background:var(--bg);padding:30px 28px 96px}
+.seite-inhalt{max-width:1080px}
+
+/* Kopf (Handy/Tablet) */
+header{background:var(--panel);box-shadow:0 1px 0 var(--line)}
+.avatar{background:linear-gradient(135deg,#c2703d,#8e4a20);color:#fffaf4;font-weight:600}
+.ich-text strong{color:var(--fg);font-weight:600}
+nav.tabs button{color:var(--muted);font-weight:500}
+nav.tabs button:hover{background:var(--side-hover);color:var(--fg)}
+nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:none;font-weight:600}
+.badge{background:var(--accent);font-weight:600}
+.tab-sym .badge{border-color:var(--panel)}
+
+/* Filterleiste */
+#leiste{background:var(--panel);box-shadow:0 1px 0 var(--line)}
+.leiste-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.google-zaehler{background:var(--panel-2);border-color:var(--line-strong);color:var(--muted)}
+
+/* Karte */
+.leaflet-tile-pane{filter:sepia(.18) saturate(.85) brightness(1.02)}
+.legende{background:rgba(255,253,250,.95);border-color:var(--line);box-shadow:var(--shadow-hover)}
+.karten-knoepfe .knopf{box-shadow:var(--shadow-hover)}
+#panel{background:var(--panel);border-left-color:var(--line);box-shadow:-18px 0 48px rgba(60,40,20,.12)}
+.panel-kopf,.panel-fuss{background:var(--panel);border-color:var(--line)}
+.panel-kopf .zu,.rg-zu,.treffer-kopf .zu{background:var(--panel-3);color:var(--fg)}
+#treffer{background:var(--panel);border-color:var(--line);box-shadow:var(--shadow-hover)}
+#modus,#toast{background:#2a241e;color:#fffaf4}
+
+/* Fenster */
+.rg-karte,.login-karte{background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow-pop)}
+#rundgang,#datenschutz{background:rgba(40,28,18,.32);backdrop-filter:blur(2px)}
+#login{background:radial-gradient(1200px 600px at 20% -10%,#f3e5d2 0%,transparent 60%),radial-gradient(900px 500px at 110% 110%,#efe3cf 0%,transparent 55%),var(--bg)}
+.login-karte h1{font-size:22px;font-weight:650}
+.login-karte .slogan{color:var(--gold)}
+
+/* „Mehr“-Knopf und -Blatt (nur Handy sichtbar) */
+#mehr-knopf{display:none}
+#mehr-blatt{position:fixed;inset:0;z-index:1900;background:rgba(40,28,18,.32);display:flex;align-items:flex-end}
+#mehr-blatt.versteckt{display:none}
+.mehr-karte{background:var(--panel);width:100%;border-radius:20px 20px 0 0;box-shadow:var(--shadow-pop);
+  padding:10px 14px calc(16px + env(safe-area-inset-bottom));animation:mehr-hoch .22s var(--ease)}
+@keyframes mehr-hoch{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.mehr-griff{width:38px;height:4px;border-radius:4px;background:var(--line-strong);margin:2px auto 12px}
+.mehr-karte button{display:flex;align-items:center;gap:14px;width:100%;border:0;background:transparent;padding:13px 10px;border-radius:12px;font-size:16px;color:var(--fg);text-align:left}
+.mehr-karte button:active,.mehr-karte button.aktiv{background:var(--side-active)}
+.mehr-karte button svg{width:22px;height:22px;color:var(--muted)}
+.mehr-karte .badge{position:static;margin-left:auto;border:0}
+
+/* ---------- Groß: Seitenleiste links wie im Dschungel ---------- */
+@media (min-width:761px){
+  header{top:0;bottom:0;left:0;right:auto;width:var(--seitenleiste);height:auto;flex-direction:column;align-items:stretch;gap:0;
+    padding:18px 12px 14px;background:var(--side);border-right:1px solid var(--side-line);box-shadow:none;z-index:1000}
+  header > img{height:32px;width:auto;align-self:flex-start;margin:2px 8px 22px}
+  nav.tabs{flex-direction:column;margin:0;gap:2px;overflow:visible;flex:1 1 auto;min-height:0;overflow-y:auto}
+  nav.tabs button{justify-content:flex-start;gap:12px;padding:9px 12px;font-size:14px;width:100%;border-radius:10px;flex:none}
+  nav.tabs button svg{width:18px;height:18px}
+  nav.tabs button.aktiv::before{content:"";position:absolute;left:-12px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+  nav.tabs button.aktiv svg{color:var(--accent)}
+  .ich{margin:0;padding:12px 4px 0;border-top:1px solid var(--side-line);display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px 10px}
+  .ich .avatar{order:1}.ich .ich-text{order:2}.ich #hilfe-knopf{order:3}.ich #abmelden{order:4}
+  .ich .sync-status,.ich .odoo-status{order:0;grid-column:1/-1;justify-self:start;margin:0}
+  .ich .icon-knopf{width:32px;height:32px;background:transparent;border-color:transparent}
+  .ich .icon-knopf:hover{background:var(--side-hover)}
+  .ich-text strong{font-size:13.5px}
+  .ich-text .rolle{display:block}
+  #leiste{left:var(--seitenleiste);top:0;padding:12px 24px}
+  main{left:var(--seitenleiste)}
+  #toast{left:calc(50% + var(--seitenleiste) / 2)}
+}
+
+
+/* Feldhöhen einheitlich, Text in Auswahlfeldern nicht abgeschnitten */
+.feld select,.inline select{height:auto;min-height:44px;padding-top:9px;padding-bottom:9px;line-height:1.3}
+.feld input{min-height:44px}
+#leiste select,#leiste input[type=search],#leiste .chip{height:38px;min-height:38px}
+@media (min-width:761px){
+  /* Zähler rechts in der Zeile statt über dem Symbol */
+  nav.tabs .tab-sym{position:static}
+  nav.tabs .tab-sym .badge{position:absolute;right:10px;top:50%;transform:translateY(-50%);border:0;min-width:20px;line-height:20px;font-size:11px}
+}
+
+/* Tablet: schmale Seitenleiste nur mit Symbolen */
+@media (min-width:761px) and (max-width:1023px){
+  :root{--seitenleiste:72px}
+  header{padding:14px 10px}
+  header > img{display:none}
+  nav.tabs{padding-top:6px}
+  nav.tabs button{justify-content:center;padding:11px 0}
+  nav.tabs button > span:last-child{display:none}
+  nav.tabs button.aktiv::before{left:-10px}
+  nav.tabs .tab-sym .badge{right:6px;top:6px;transform:none;min-width:16px;line-height:16px;font-size:10px}
+  .ich{grid-template-columns:1fr;justify-items:center;padding:10px 0 0}
+  .ich .ich-text,.ich .sync-status{display:none}
+  .ich .odoo-status{justify-self:center}
+}
+/* ---------- Handy ---------- */
+@media (max-width:760px){
+  header{background:var(--panel)}
+  nav.tabs{background:var(--panel);overflow:visible;justify-content:space-around}
+  nav.tabs button[data-view="dokumente"],nav.tabs button[data-view="austausch"],nav.tabs button[data-view="provision"],nav.tabs button[data-view="einstellungen"]{display:none}
+  #mehr-knopf{display:flex}
+  nav.tabs button{flex:1 1 0;min-width:0}
+  nav.tabs button span:not(.badge){font-size:11px}
+  nav.tabs button.aktiv{background:transparent;color:var(--accent-strong)}
+  nav.tabs button.aktiv svg{color:var(--accent)}
+  /* Suche bekommt eine eigene Zeile, Filter wischen darunter */
+  #leiste{flex-direction:column;align-items:stretch;flex-wrap:nowrap;overflow:visible;gap:8px;padding:8px 12px 10px}
+  #leiste .suche-feld{max-width:none;min-width:0;width:100%}
+  .leiste-filter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -12px;padding:0 12px}
+  .leiste-filter::-webkit-scrollbar{display:none}
+  .leiste-filter > *{flex:none}
+  .seite{padding:20px 14px 96px}
+  .seite h2{font-size:21px}
+  .kennzahl b{font-size:26px}
+  /* breite Tabellen wischen seitlich statt die Seite zu sprengen */
+  .seite-inhalt table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+  /* Kartenknöpfe kompakter */
+  .karten-knoepfe{top:10px;right:10px;gap:8px}
+  .karten-knoepfe .knopf{padding:9px 13px;font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -1417,7 +1625,7 @@ function ansichtWechseln(v){
   if (v === 'austausch') austauschOeffnen();
 }
 function obenSetzen(){
-  const kopf = document.querySelector('header').offsetHeight;
+  const kopf = matchMedia('(min-width:761px)').matches ? 0 : document.querySelector('header').offsetHeight;   // groß: Kopf ist Seitenleiste links
   const leiste = document.getElementById('leiste');
   const h = kopf + (leiste.classList.contains('versteckt') ? 0 : leiste.offsetHeight);
   document.querySelector('main').style.setProperty('--oben', h + 'px');
@@ -4070,6 +4278,62 @@ async function start(){
 }
 document.body.insertAdjacentHTML('beforeend', `<datalist id="regionen">${REGIONEN.map(r => `<option value="${r}">`).join('')}</datalist>`);
 anmeldungPruefen();
+/* ============ Dschungel-Look: Seitenleiste, „Mehr“ am Handy, Suche in eigener Zeile (2026-12-21) ============ */
+(function dschungelLook(){
+  const leiste = document.getElementById('leiste'), tabs = document.getElementById('tabs');
+  // Filter (alles außer der Suche) in eine eigene Zeile, die am Handy seitlich wischt
+  if (leiste && !leiste.querySelector('.leiste-filter')) {
+    const f = document.createElement('div'); f.className = 'leiste-filter';
+    [...leiste.children].filter(el => !el.classList.contains('suche-feld')).forEach(el => f.appendChild(el));
+    leiste.appendChild(f);
+  }
+  // „Mehr“ am Handy: Dokumente, Austausch, Provision, Team
+  const MEHR = ['dokumente', 'austausch', 'provision', 'einstellungen'];
+  const knopf = document.createElement('button');
+  knopf.type = 'button'; knopf.id = 'mehr-knopf'; knopf.setAttribute('aria-haspopup', 'dialog');
+  knopf.innerHTML = '<span class="tab-sym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg><span class="badge" id="badge-mehr" style="display:none"></span></span><span>Mehr</span>';
+  tabs.appendChild(knopf);
+  const blatt = document.createElement('div');
+  blatt.id = 'mehr-blatt'; blatt.className = 'versteckt'; blatt.setAttribute('role', 'dialog'); blatt.setAttribute('aria-label', 'Weitere Bereiche');
+  document.body.appendChild(blatt);
+  const zu = () => blatt.classList.add('versteckt');
+  knopf.onclick = () => {
+    const karte = document.createElement('div'); karte.className = 'mehr-karte';
+    karte.innerHTML = '<div class="mehr-griff"></div>';
+    MEHR.forEach(v => {
+      const orig = tabs.querySelector(`[data-view="${v}"]`);
+      if (!orig || orig.classList.contains('versteckt') || orig.hidden) return;
+      const b = document.createElement('button'); b.type = 'button';
+      const svg = orig.querySelector('svg'), badge = orig.querySelector('.badge');
+      if (svg) b.appendChild(svg.cloneNode(true));
+      const t = document.createElement('span'); t.textContent = orig.querySelector(':scope > span:last-child')?.textContent.trim() || v; b.appendChild(t);
+      if (badge && badge.style.display !== 'none' && badge.textContent.trim()) { const x = document.createElement('span'); x.className = 'badge'; x.textContent = badge.textContent; b.appendChild(x); }
+      b.classList.toggle('aktiv', orig.classList.contains('aktiv'));
+      b.onclick = () => { zu(); ansichtWechseln(v); };
+      karte.appendChild(b);
+    });
+    blatt.replaceChildren(karte);
+    blatt.classList.remove('versteckt');
+    karte.querySelector('button')?.focus();
+  };
+  blatt.addEventListener('click', e => { if (e.target === blatt) zu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !blatt.classList.contains('versteckt')) zu(); });
+  // „Mehr“ leuchtet, wenn einer seiner Bereiche offen ist; Zähler vom Austausch wandert mit
+  const mehrAbgleich = () => {
+    // nur schreiben, wenn sich etwas ändert – sonst weckt der Beobachter sich selbst immer wieder
+    const an = MEHR.includes(typeof ansicht === 'string' ? ansicht : '');
+    if (knopf.classList.contains('aktiv') !== an) knopf.classList.toggle('aktiv', an);
+    const a = document.getElementById('badge-austausch'), m = document.getElementById('badge-mehr');
+    const sichtbar = a && a.style.display !== 'none' && a.textContent.trim();
+    const text = sichtbar ? a.textContent : '', anzeige = sichtbar ? '' : 'none';
+    if (m.textContent !== text) m.textContent = text;
+    if (m.style.display !== anzeige) m.style.display = anzeige;
+  };
+  new MutationObserver(mehrAbgleich).observe(tabs, {subtree: true, attributes: true, attributeFilter: ['class', 'style'], childList: true, characterData: true});
+  mehrAbgleich();
+  obenSetzen();
+})();
+
 </script>
 </body>
 </html>
