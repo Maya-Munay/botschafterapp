@@ -1931,7 +1931,7 @@ function driveDemo(b){
   if (b.aktion === 'start') return {start:[{id:'root', name:'Meine Ablage', art:'ablage'}, {id:'geteilt', name:'Maya Munay (geteilte Ablage)', art:'geteilt'}]};
   if (b.aktion === 'ordner') {
     const inhalt = {root:[o('b2b')], geteilt:[o('b2b')], b2b:[o('preis'), f('d1', 'Kennenlernen Maya Munay_DE.pdf', '2026-12-18T10:00:00Z'), f('d2', 'Portfolio Kakao.pdf', '2026-12-02T10:00:00Z')],
-      preis:[o('neu'), f('d3', 'Preisliste_DE.pdf', '2026-12-20T10:00:00Z'), f('d4', 'Preisliste_Schweiz.pdf', '2026-12-20T10:00:00Z')], neu:[f('d5', 'Preisliste_EU.pdf', '2026-12-21T08:00:00Z')]}[b.ordner_id] || [];
+      preis:[o('neu'), f('d3', 'Preisliste_DE.pdf', '2026-12-20T10:00:00Z'), f('d4', 'Preisliste_Schweiz.pdf', '2026-12-20T10:00:00Z'), {...f('d6', 'Preisliste_DE.vorlage.json', '2026-12-21T07:50:00Z'), mime:'application/json', vorlage:true}], neu:[f('d5', 'Preisliste_EU.pdf', '2026-12-21T08:00:00Z')]}[b.ordner_id] || [];
     return {ordner:{id:b.ordner_id, name:{root:'Meine Ablage', geteilt:'Maya Munay (geteilte Ablage)'}[b.ordner_id] || o(b.ordner_id).name}, eintraege:inhalt};
   }
   if (b.aktion === 'suche') return {eintraege:[f('d3', 'Preisliste_DE.pdf', '2026-12-20T10:00:00Z')]};
@@ -1965,7 +1965,10 @@ async function driveVSpeichern(){
 // Eine Drive-Datei als Dokument übernehmen (gleicher Name ersetzt die alte Version – wie beim Hochladen)
 async function driveUebernehmen(e, ordnerId){
   const j = await driveRuf({aktion:'laden', datei_id:e.id});
-  const ziel = dokSchluessel(j.datei.name || e.name);
+  const vorlage = driveIstVorlage(j.datei.name || e.name);
+  // Vorlage „X.vorlage.json“ gehört zum PDF „X.pdf“ → vorlagen/<Schlüssel des PDFs>.json (wie beim Hochladen)
+  const ziel = vorlage ? driveVorlageZiel(j.datei.name || e.name) : dokSchluessel(j.datei.name || e.name);
+  if (vorlage) j.datei.mime = 'application/json';
   if (!DEMO) {
     const bytes = Uint8Array.from(atob(j.b64), c => c.charCodeAt(0));
     const {error} = await sb.storage.from(DOK_BUCKET).upload(ziel, new Blob([bytes], {type:j.datei.mime}), {upsert:true, contentType:j.datei.mime});
@@ -1975,8 +1978,11 @@ async function driveUebernehmen(e, ordnerId){
   return ziel;
 }
 // Was ist mit dieser Drive-Datei hier? neu · da (gleich) · neuer (in Drive geändert) · name (gleicher Name, nicht aus Drive)
+const driveIstVorlage = n => /\.vorlage\.json$/i.test(n || '');
+const driveVorlageZiel = n => 'vorlagen/' + dokSchluessel(n.replace(/\.vorlage\.json$/i, '.pdf')) + '.json';
 function driveZustand(e){
-  const ziel = dokSchluessel(e.name), v = DRIVE_V?.dateien?.[ziel], da = Array.isArray(DOKS) && DOKS.some(d => d.name === ziel);
+  const vorlage = driveIstVorlage(e.name), ziel = vorlage ? driveVorlageZiel(e.name) : dokSchluessel(e.name), v = DRIVE_V?.dateien?.[ziel];
+  const da = vorlage ? DOKVORLAGEN.has(dokSchluessel(e.name.replace(/\.vorlage\.json$/i, '.pdf'))) : Array.isArray(DOKS) && DOKS.some(d => d.name === ziel);
   if (!da) return 'neu';
   if (!v || v.id !== e.id) return 'name';
   return (e.geaendert && v.geaendert && e.geaendert > v.geaendert) ? 'neuer' : 'da';
@@ -2009,8 +2015,8 @@ function driveDialogZeichnen(){
       : !(DW.eintraege || []).length ? '<div class="leise dw-leer">Hier liegen keine PDFs, Bilder oder Google-Dokumente.</div>'
       : DW.eintraege.map(e => e.ordner || e.start
         ? `<button class="dw-zeile ordner" data-dw-ordner="${esc(e.id)}" data-dw-name="${esc(e.name)}"><span class="dw-sym">${e.art === 'geteilt' ? '👥' : '📁'}</span><span class="dw-name">${esc(e.name)}</span>${DRIVE_V.ordner.some(o => o.id === e.id) ? '<span class="dw-marke ok">verknüpft</span>' : ''}<span class="dw-pfeil">›</span></button>`
-        : `<label class="dw-zeile"><input type="checkbox" data-dw-wahl="${esc(e.id)}" ${DW.wahl.has(e.id) ? 'checked' : ''}><span class="dw-sym">${/^image\//.test(e.mime) ? '🖼' : 'PDF'}</span>
-            <span class="dw-name">${esc(e.name)}<small>${e.google ? 'Google-Dokument · wird als PDF übernommen · ' : ''}${driveDatum(e.geaendert)}</small></span>${marke[driveZustand(e)]}</label>`).join('')}</div>
+        : `<label class="dw-zeile"><input type="checkbox" data-dw-wahl="${esc(e.id)}" ${DW.wahl.has(e.id) ? 'checked' : ''}><span class="dw-sym">${e.vorlage || driveIstVorlage(e.name) ? '✨' : /^image\//.test(e.mime) ? '🖼' : 'PDF'}</span>
+            <span class="dw-name">${esc(e.name)}<small>${e.google ? 'Google-Dokument · wird als PDF übernommen · ' : ''}${e.vorlage || driveIstVorlage(e.name) ? 'Vorlage: setzt Name, Kontakt und Foto ins PDF · ' : ''}${driveDatum(e.geaendert)}</small></span>${marke[driveZustand(e)]}</label>`).join('')}</div>
     <div class="dw-fuss">
       ${hier && !DW.suche ? `<button class="knopf klein leise" data-dw-verkn>${verkn ? '✓ Ordner verknüpft – lösen' : '🔗 Diesen Ordner verknüpfen'}</button>` : '<span></span>'}
       <div style="display:flex;gap:8px;align-items:center">${dateien.length ? `<button class="link-knopf" data-dw-alle>${dateien.every(e => DW.wahl.has(e.id)) ? 'keine' : 'alle'} wählen</button>` : ''}
