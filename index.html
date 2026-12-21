@@ -769,6 +769,48 @@ nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:n
   #drive-dialog{padding:0;place-items:end stretch}
   .dw-karte{width:100%;max-height:92dvh;border-radius:20px 20px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 }
+
+/* Mails an den Kunden: Karten mit Anhang-Chips (21.12.2026) */
+.mail-karte{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--panel)}
+.mail-kopf{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.mail-kopf b{font-size:14px;font-weight:600}
+.mail-ok{font-size:12px;color:var(--ok);white-space:nowrap}
+.mail-zweck{font-size:12.5px;margin-top:2px}
+.mail-anh{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.mail-chip{position:relative;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line-strong);border-radius:999px;padding:5px 11px 5px 9px;font-size:12.5px;cursor:pointer;background:var(--panel);color:var(--muted);user-select:none;transition:background .15s,border-color .15s,color .15s}
+.mail-chip input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.mail-chip::before{content:"+";font-weight:700;width:12px;text-align:center}
+.mail-chip:has(input:checked){background:var(--tint-accent);border-color:rgba(168,90,42,.45);color:var(--accent-strong)}
+.mail-chip:has(input:checked)::before{content:"✓"}
+.mail-chip:has(input:focus-visible){box-shadow:var(--ring)}
+.mail-chip:hover{border-color:var(--muted)}
+.mail-mehr{margin-top:2px}
+.mail-mehr summary{font-size:12.5px;color:var(--muted);cursor:pointer;padding:2px 0}
+.mail-fuss{display:flex;justify-content:flex-end;margin-top:6px}
+.dok-marke.alt{background:var(--panel-3);border-color:var(--line-strong);color:var(--muted);font-weight:500}
+
+/* Seitenleiste am Computer einklappbar wie im Dschungel (21.12.2026) */
+#leiste-knopf{display:none}
+@media (min-width:1024px){
+  #leiste-knopf{display:grid;place-items:center;position:absolute;top:20px;right:-14px;width:28px;height:28px;border-radius:50%;border:1px solid var(--side-line);
+    background:var(--panel);color:var(--muted);box-shadow:var(--shadow);cursor:pointer;z-index:2;padding:0;transition:transform .2s var(--ease),color .15s}
+  #leiste-knopf:hover{color:var(--fg);border-color:var(--line-strong)}
+  #leiste-knopf svg{width:15px;height:15px}
+  body.leiste-zu #leiste-knopf{transform:rotate(180deg)}
+  header,#leiste,main{transition:width .2s var(--ease),left .2s var(--ease)}
+  body.leiste-zu{--seitenleiste:72px}
+  body.leiste-zu header{padding:14px 10px}
+  body.leiste-zu header > img{display:none}
+  body.leiste-zu nav.tabs{padding-top:40px}
+  body.leiste-zu nav.tabs button{justify-content:center;padding:11px 0}
+  body.leiste-zu nav.tabs button > span:last-child{display:none}
+  body.leiste-zu nav.tabs button.aktiv::before{left:-10px}
+  body.leiste-zu nav.tabs .tab-sym .badge{right:6px;top:6px;transform:none;min-width:16px;line-height:16px;font-size:10px}
+  body.leiste-zu .ich{grid-template-columns:1fr;justify-items:center;padding:10px 0 0}
+  body.leiste-zu .ich .ich-text,body.leiste-zu .ich .sync-status{display:none}
+  body.leiste-zu .ich .odoo-status{justify-self:center}
+  body.leiste-zu .ich .odoo-status .os-text{display:none}
+}
 </style>
 </head>
 <body>
@@ -1719,9 +1761,9 @@ let LAENDER = [
   {code:'DE', name:'Deutschland', namen:['deutschland','germany','de','deu','brd'], sprache:'de', ersatz:['EU']},
   {code:'AT', name:'Österreich', namen:['österreich','oesterreich','austria','at','aut'], sprache:'de', ersatz:['EU']},
   {code:'NL', name:'Niederlande', namen:['niederlande','netherlands','the netherlands','nederland','holland','nl','nld'], sprache:'en', ersatz:['INT']},
-  {code:'CH', name:'Schweiz', namen:['schweiz','switzerland','suisse','svizzera','svizra','ch','che'], sprache:'de', ersatz:[]},
+  {code:'CH', datei:'Schweiz', name:'Schweiz', namen:['schweiz','switzerland','suisse','svizzera','svizra','ch','che'], sprache:'de', ersatz:[]},
   {code:'EU', name:'EU (deutsch)', namen:['frankreich','france','fr','italien','italy','it','spanien','spain','es','belgien','belgium','be','polen','poland','pl','portugal','pt','dänemark','denmark','dk','schweden','sweden','se','finnland','finland','fi','irland','ireland','ie','luxemburg','luxembourg','lu','tschechien','czechia','cz','griechenland','greece','gr','ungarn','hungary','hu','slowakei','slovakia','sk','slowenien','slovenia','si','kroatien','croatia','hr','rumänien','romania','ro','bulgarien','bulgaria','bg','estland','estonia','ee','lettland','latvia','lv','litauen','lithuania','lt','malta','mt','zypern','cyprus','cy'], sprache:'de', ersatz:[]},
-  {code:'INT', name:'andere Länder (englisch)', namen:[], sprache:'en', ersatz:[]}];
+  {code:'INT', datei:'EN', name:'andere Länder (englisch)', namen:[], sprache:'en', ersatz:[]}];
 fetch('vorlagen/laender.json', {cache:'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (j?.laender?.length) LAENDER = j.laender; }).catch(() => {});
 const ALT_FUER = {eu:'EU', ch:'CH', en:'INT'};      // frühere Zuordnungen (bis 17.11.2026)
 const landOrt = c => { const l = String(c.land || '').trim().toLowerCase();
@@ -1768,11 +1810,17 @@ function mailAuswahl(c, art){
           rechner: art === 'willkommen' && mailHaken(c, art, MAIL_RECHNER)};
 }
 
+// Gibt es für dasselbe Dokument und Land eine neuere Fassung? Dann geht diese nicht mehr mit (siehe mailDokumente)
+function dokAeltere(d){
+  const code = dokLandCode(d.name); if (!code || !dokArten(d.name).length || !Array.isArray(DOKS)) return false;
+  const k = dokKernApp(d.name);
+  return DOKS.some(x => x.name !== d.name && dokLandCode(x.name) === code && dokKernApp(x.name) === k && String(x.updated_at || '') > String(d.updated_at || ''));
+}
 function dokZeile(d, leitung){
   const i = DOKINFO[d.name] || {}, offen = dokBearbeiten === d.name;
   return `<div class="cafe-karte dok-zeile${offen ? ' offen' : ''}">
     <span class="dok-sym">${/\.pdf$/i.test(d.name) ? 'PDF' : /\.(png|jpe?g|webp)$/i.test(d.name) ? 'BILD' : 'DATEI'}</span>
-    <div class="info"><div class="name">${esc(dokName(d.name))}</div>
+    <div class="info"><div class="name" title="${esc(d.name)}">${esc(dokAnzeige(d.name))}${dokAeltere(d) ? ' <span class="dok-marke alt" title="Es gibt eine neuere Fassung für dasselbe Land – diese geht nicht mehr mit.">ältere Fassung</span>' : ''}</div>
       ${i.beschreibung ? `<div class="dok-text">${esc(i.beschreibung)}</div>` : ''}
       <div class="klein">${DRIVE_V?.dateien?.[d.name] ? '<span class="dok-marke drive" title="aus Google Drive">Drive</span>' : ''}${dokArten(d.name).includes('begruessung') ? '<span class="dok-marke">✉ Begrüßung</span>' : ''}${dokArten(d.name).includes('willkommen') ? '<span class="dok-marke">✉ Willkommen</span>' : ''}${DOKVORLAGEN.has(d.name) ? '<span class="dok-marke persoenlich" title="Wird beim Senden mit Café, Botschafter, Kontakt und Foto ergänzt">✨ persönlich</span>' : ''}${dokLandCode(d.name) ? `<span class="dok-marke land">📍 ${esc(LAENDER.find(l => l.code === dokLandCode(d.name))?.name || '')}</span>` : (/\.pdf$/i.test(d.name) && !dokArten(d.name).length ? '<span class="dok-marke land">zum Dazunehmen</span>' : '')}${i.lernen ? '<span class="dok-marke lernen">Zum Lernen</span>' : ''}${dokGroesse(d.metadata?.size)}${d.updated_at ? ' · ' + datumDe(String(d.updated_at).slice(0, 10)) : ''}</div></div>
     <div class="dok-knoepfe"><button class="knopf klein" data-dok-auf="${esc(d.name)}">Öffnen</button>
@@ -2546,16 +2594,24 @@ const MAILS = {begruessung:{titel:'Begrüßungsmail', zweck:'nach dem ersten Ges
 function mailKnoepfeHtml(c){
   const darf = istLeitung() || c.betreuung === ich.id;
   if (!darf || !c.betreuung) return '';
-  const haken = (art, name, titel, zusatz) => `<label class="mail-haken${zusatz ? ' zusatz' : ''}"><input type="checkbox" data-mailwahl="${art}" data-name="${esc(name)}"${zusatz ? ' data-zusatz="1"' : ''} ${mailHaken(c, art, name, zusatz) ? 'checked' : ''}> ${esc(titel)}</label>`;
+  // Anhänge als Schalter-Chips (Wunsch Yilmaz 21.12.2026: übersichtlicher) – angehakt = geht mit
+  const haken = (art, name, titel, zusatz, tipp) => `<label class="mail-chip${zusatz ? ' zusatz' : ''}" title="${esc(tipp || name)}"><input type="checkbox" data-mailwahl="${art}" data-name="${esc(name)}"${zusatz ? ' data-zusatz="1"' : ''} ${mailHaken(c, art, name, zusatz) ? 'checked' : ''}><span>${esc(titel)}</span></label>`;
+  const L = landOrt(c);
+  const kurz = n => dokKernApp(n).replace(/^B2B\s+/i, '') + (dokLandCode(n) && dokLandCode(n) !== L.code ? ` (${{INT:'englisch', EU:'EU'}[dokLandCode(n)] || LAENDER.find(l => l.code === dokLandCode(n))?.name || ''})` : '');
   const zeile = art => { const m = MAILS[art], am = c[m.feld], {fest, extra} = mailDokumente(c, art);
-    return `<div class="mail-zeile"><button class="knopf klein ${am ? 'leise' : ''}" data-akt="mail-${art}">✉ ${m.titel}${am ? ' erneut senden' : ' senden'}</button>
-      <span class="leise">${am ? `✓ gesendet am ${datumDe(String(am).slice(0, 10))}` : m.zweck}</span></div>
-      <div class="mail-wahl">${fest.map(n => haken(art, n, dokAnzeige(n))).join('')}${art === 'willkommen' ? haken(art, MAIL_RECHNER, 'Kakao-Rechner (persönlich)') : ''}
-        ${extra.map(n => haken(art, n, dokAnzeige(n), true)).join('')}
-        ${!fest.length && !DEMO ? '<span class="leise">Für dieses Land liegen noch keine passenden Dokumente unter „Dokumente“.</span>' : ''}</div>`; };
+    const extraAn = extra.filter(n => mailHaken(c, art, n, true)).length;
+    return `<div class="mail-karte">
+      <div class="mail-kopf"><b>✉ ${m.titel}</b>${am ? `<span class="mail-ok">✓ gesendet ${datumDe(String(am).slice(0, 10))}</span>` : ''}</div>
+      ${am ? '' : `<div class="leise mail-zweck">${m.zweck}</div>`}
+      <div class="mail-anh">${fest.map(n => haken(art, n, kurz(n), false, dokAnzeige(n))).join('')}${art === 'willkommen' ? haken(art, MAIL_RECHNER, 'Kakao-Rechner (persönlich)') : ''}
+        ${!fest.length && !DEMO ? '<span class="leise" style="font-size:12.5px">Für dieses Land liegen noch keine passenden Dokumente unter „Dokumente“.</span>' : ''}</div>
+      ${extra.length ? `<details class="mail-mehr"${extraAn ? ' open' : ''}><summary>${extraAn ? `${extraAn} zusätzlich dabei` : `+ ${extra.length} weitere zum Dazunehmen`}</summary>
+        <div class="mail-anh">${extra.map(n => haken(art, n, dokAnzeige(n), true)).join('')}</div></details>` : ''}
+      <div class="mail-fuss"><button class="knopf klein ${am ? 'leise' : ''}" data-akt="mail-${art}">${am ? 'Erneut senden' : 'Senden'}</button></div>
+    </div>`; };
   return `<div class="mails"><h4 style="margin:14px 0 6px">Mails an den Kunden</h4>
     ${c.email ? '' : '<div class="fehlt" style="margin-bottom:6px">Für die Mails fehlt noch die E-Mail-Adresse der Ansprechperson.</div>'}
-    <div class="leise" style="font-size:12.5px;margin:-2px 0 6px">Land: <b>${esc(landOrt(c).name)}</b> · Mail auf ${landOrt(c).sprache === 'en' ? 'Englisch' : 'Deutsch'} – angehakt geht mit, die Auswahl bleibt für diesen Kunden gespeichert.</div>
+    <div class="leise" style="font-size:12.5px;margin:-2px 0 8px">${esc(L.name)} · Mail auf ${L.sprache === 'en' ? 'Englisch' : 'Deutsch'} · markiert = geht mit (bleibt für diesen Kunden gespeichert)</div>
     ${zeile('begruessung')}${zeile('willkommen')}
     ${!DEMO ? '<button class="link-knopf" data-akt="willkommen-vorschau" style="padding:0">Kakao-Rechner ansehen</button>' : ''}</div>`;
 }
@@ -4581,6 +4637,21 @@ anmeldungPruefen();
   new MutationObserver(mehrAbgleich).observe(tabs, {subtree: true, attributes: true, attributeFilter: ['class', 'style'], childList: true, characterData: true});
   mehrAbgleich();
   obenSetzen();
+})();
+
+/* Seitenleiste einklappen (Computer): Knopf am Rand, gemerkt pro Gerät */
+(function leisteEinklappen(){
+  const kopf = document.querySelector('header'); if (!kopf || document.getElementById('leiste-knopf')) return;
+  const k = document.createElement('button'); k.id = 'leiste-knopf'; k.type = 'button';
+  k.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+  const setzen = zu => { document.body.classList.toggle('leiste-zu', zu); k.title = zu ? 'Menü ausklappen' : 'Menü einklappen'; k.setAttribute('aria-label', k.title); k.setAttribute('aria-expanded', String(!zu)); };
+  let zu = false; try { zu = localStorage.getItem('mm-leiste-zu') === '1'; } catch(e){}
+  setzen(zu);
+  k.onclick = () => { zu = !document.body.classList.contains('leiste-zu'); setzen(zu); try { localStorage.setItem('mm-leiste-zu', zu ? '1' : '0'); } catch(e){}
+    setTimeout(() => { obenSetzen(); K && K.resize(); }, 220); };
+  kopf.appendChild(k);
+  // Eingeklappt: Namen als Tooltip an den Reitern
+  document.querySelectorAll('#tabs button[data-view]').forEach(b => { if (!b.title) b.title = b.querySelector(':scope > span:last-child')?.textContent.trim() || ''; });
 })();
 
 </script>
