@@ -6,6 +6,7 @@
 <title>Maya Munay Botschafter-Karte</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="tina-flug.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -859,6 +860,36 @@ nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:n
 .abgang-klappe>summary::-webkit-details-marker{display:none}
 .abgang-klappe>summary::before{content:"▸";transition:transform .15s}
 .abgang-klappe[open]>summary::before{transform:rotate(90deg)}
+
+/* Tina als Brieftaube nach dem Senden (aus dem Dschungel übernommen, 21.12.2026) */
+.tf-flug { position: fixed; left: 0; top: 0; z-index: 9998; pointer-events: none; will-change: transform; filter: drop-shadow(0 10px 14px rgba(60, 40, 20, .22)); }
+.tf-vogel { position: relative; width: 100%; height: 100%; animation: tf-wippen .56s ease-in-out infinite; }
+.tf-vogel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.tf-vogel img:first-child { animation: tf-schlag-a .28s steps(1, end) infinite; }
+.tf-vogel img:last-child { animation: tf-schlag-b .28s steps(1, end) infinite; }
+@keyframes tf-schlag-a { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes tf-schlag-b { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes tf-wippen { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.tf-funke { position: fixed; z-index: 9997; width: 6px; height: 6px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #f6d98a 0%, #c9a04a 60%, transparent 70%); animation: tf-funke 1.1s ease-out forwards; }
+@keyframes tf-funke { from { opacity: 1; transform: translate(0, 0) scale(1); } to { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.2); } }
+.tf-karte { position: fixed; right: 20px; bottom: 20px; z-index: 9999; display: flex; gap: 12px; align-items: flex-start; width: min(420px, calc(100vw - 32px)); padding: 14px 16px; border-radius: 16px;
+  background: color-mix(in srgb, #fbf6ec 92%, var(--card, #fff)); color: #3b2a1c; border: 1px solid color-mix(in srgb, #c9a04a 45%, transparent); box-shadow: 0 18px 40px rgba(40, 25, 10, .22); animation: tf-karte-rein .45s cubic-bezier(.2, .9, .3, 1.2); font-size: 13.5px; }
+.tf-karte.weg { animation: tf-karte-raus .35s ease-in forwards; }
+@keyframes tf-karte-rein { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+@keyframes tf-karte-raus { to { opacity: 0; transform: translateY(16px); } }
+.tf-ava { width: 46px; height: 46px; border-radius: 50%; flex: none; background: #fff; box-shadow: 0 0 0 2px #e9d9b4; }
+.tf-inhalt { flex: 1; min-width: 0; }
+.tf-kopf { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.tf-kopf b { font-size: 15px; }
+.tf-kopf .klein { opacity: .7; }
+.tf-zu { margin-left: auto; border: 0; background: none; cursor: pointer; color: inherit; opacity: .6; font-size: 14px; }
+.tf-karte dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 8px 0 10px; }
+.tf-karte dt { opacity: .6; }
+.tf-karte dd { margin: 0; overflow-wrap: anywhere; }
+.tf-adr, .tf-anh { display: inline-block; margin: 0 6px 2px 0; padding: 1px 8px; border-radius: 999px; background: #f1e6cc; }
+.tf-anh::before { content: "📎 "; }
+.tf-akt .knopf { background: #fff; }
+.tf-ava{object-fit:cover;object-position:50% 20%}
 </style>
 </head>
 <body>
@@ -2035,7 +2066,7 @@ document.getElementById('seite-dokumente').addEventListener('click', async e => 
    Die Brücke „botschafter-drive“ (Dschungel-Supabase) liest Drive als die angemeldete Person, nur lesend. Verknüpfte Ordner und
    welche Datei aus welcher Drive-Datei kam, stehen in dokumente/drive/verknuepfung.json. In Drive wird nie etwas geändert;
    fehlt eine Datei später in Drive, bleibt sie hier (nie automatisch löschen). */
-const APP_STAND = '21.12.2026 · 14';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
+const APP_STAND = '21.12.2026 · 15';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
 const DRIVE_SPERRORDNER = /^(alt|alte|archiv|old|backup|intern|konzepte?(_intern)?|beispiele?(_ausgefuellt)?|entw(u|ü)rfe?|papierkorb)\b/i;
 const DRIVE_SPERRDATEI = /entwurf|beispiel|_vorlage\.pdf$|\.(pptx?|xlsx?|docx?)$/i;
 const DRIVE_FN = 'https://finhwtlbsavrwllrxcdm.supabase.co/functions/v1/botschafter-drive';
@@ -2268,6 +2299,46 @@ document.addEventListener('keydown', async e => {
     DW.laedt = false; driveDialogZeichnen(); document.getElementById('dw-q')?.focus();
   }
 });
+
+/* ---------- Tina fliegt los (Wunsch Yilmaz 21.12.2026, wie im Dschungel): nach dem Senden startet Tina als Brieftaube, danach eine Bestätigungskarte ---------- */
+function tinaFlug(info = {}){
+  document.querySelectorAll('.tf-flug, .tf-karte').forEach(x => x.remove());
+  const ruhig = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, B = typeof TINA_FLUG !== 'undefined' ? TINA_FLUG : null;
+  if (!ruhig && B) {
+    const st = info.start || {x:innerWidth * 0.55, y:innerHeight * 0.75}, w = Math.min(240, innerWidth * 0.36), h = w * 382 / 320;
+    const f = document.createElement('div'); f.className = 'tf-flug'; f.setAttribute('aria-hidden', 'true'); f.style.width = w + 'px'; f.style.height = h + 'px';
+    f.innerHTML = `<div class="tf-vogel"><img src="${B[0]}" alt=""><img src="${B[1]}" alt=""></div>`;
+    document.body.appendChild(f);
+    const x0 = st.x - w * 0.62, y0 = st.y - h * 0.5, x1 = innerWidth + w * 0.4, y1 = -h * 1.1;
+    const anim = f.animate([
+      {transform:`translate(${x0}px, ${y0 + 30}px) scale(.25) rotate(4deg)`, opacity:0},
+      {transform:`translate(${x0}px, ${y0}px) scale(.8) rotate(0deg)`, opacity:1, offset:0.12},
+      {transform:`translate(${x0 - 14}px, ${y0 + 10}px) scale(.78) rotate(3deg)`, opacity:1, offset:0.24},
+      {transform:`translate(${x0 + (x1 - x0) * 0.35}px, ${y0 - (y0 - y1) * 0.22}px) scale(1) rotate(-6deg)`, opacity:1, offset:0.55},
+      {transform:`translate(${x0 + (x1 - x0) * 0.72}px, ${y0 - (y0 - y1) * 0.62}px) scale(.88) rotate(-12deg)`, opacity:1, offset:0.82},
+      {transform:`translate(${x1}px, ${y1}px) scale(.7) rotate(-16deg)`, opacity:0.9}], {duration:2700, easing:'cubic-bezier(.45,.05,.55,.95)', fill:'forwards'});
+    const funken = setInterval(() => { if (!f.isConnected) return; const r = f.getBoundingClientRect(); if (r.width < 10) return;
+      for (let i = 0; i < 2; i++) { const sp = document.createElement('span'); sp.className = 'tf-funke'; sp.style.left = (r.left + r.width * (0.18 + Math.random() * 0.2)) + 'px'; sp.style.top = (r.top + r.height * (0.45 + Math.random() * 0.25)) + 'px';
+        sp.style.setProperty('--dx', (Math.random() * -40 - 10) + 'px'); sp.style.setProperty('--dy', (Math.random() * 40 + 10) + 'px'); document.body.appendChild(sp); setTimeout(() => sp.remove(), 1200); } }, 70);
+    anim.onfinish = () => { clearInterval(funken); f.remove(); };
+    setTimeout(() => { clearInterval(funken); f.remove(); }, 4000);
+  }
+  setTimeout(() => tinaFlugKarte(info), ruhig || !B ? 0 : 900);
+}
+function tinaFlugKarte(info){
+  const k = document.createElement('div'); k.className = 'tf-karte'; k.setAttribute('role', 'status');
+  const zeit = new Date().toLocaleTimeString('de-DE', {hour:'2-digit', minute:'2-digit'}), zeile = (dt, dd) => dd ? `<dt>${dt}</dt><dd>${dd}</dd>` : '';
+  const B = typeof TINA_FLUG !== 'undefined' ? TINA_FLUG : null;
+  k.innerHTML = `${B ? `<img class="tf-ava" src="${B[0]}" alt="">` : ''}
+    <div class="tf-inhalt"><div class="tf-kopf"><b>Tina ist losgeflogen</b><span class="klein">gesendet um ${esc(zeit)} Uhr</span><button type="button" class="tf-zu" aria-label="Schließen" data-tf-zu>✕</button></div>
+      <dl>${zeile('An', info.an ? `<span class="tf-adr">${esc(info.an)}</span>` : '')}${zeile('Mail', esc(info.betreff || ''))}${zeile('Für', esc(info.ort || ''))}${zeile('Von', esc(info.von || ''))}
+        ${zeile('Anhang', (info.anhaenge || []).length ? info.anhaenge.map(x => `<span class="tf-anh">${esc(x)}</span>`).join('') : '<span class="leise">kein Anhang</span>')}</dl></div>`;
+  document.body.appendChild(k);
+  const weg = () => { k.classList.add('weg'); setTimeout(() => k.remove(), 400); };
+  let uhr = setTimeout(weg, 12000);
+  k.addEventListener('mouseenter', () => clearTimeout(uhr)); k.addEventListener('mouseleave', () => { uhr = setTimeout(weg, 5000); });
+  k.addEventListener('click', e => { if (e.target.closest('[data-tf-zu]')) weg(); });
+}
 
 /* ---------- B2B-Abgänge für Shopify (bis zum Umstieg auf Odoo) ---------- */
 let ABGAENGE = [], SHOPIFY_ERLEDIGT = [];
@@ -2795,13 +2866,15 @@ async function mailSendenKnopf(c, art, knopf){
                    : `„${m.titel}“ jetzt an ${c.email} senden?`)
     + `\n\nDabei: ${[...auswahl.dokumente.map(dokAnzeige), ...(auswahl.rechner ? ['Kakao-Rechner'] : [])].join(', ') || 'keine Anhänge'}`;
   if (!await frage(text)) return;
-  if (DEMO) { c[m.feld] = new Date().toISOString(); panelZeichnen(c); return toast(`Demo: „${m.titel}“ wäre jetzt an ${c.email} gegangen ✓`); }
+  const kr = knopf.getBoundingClientRect(), start = kr.width ? {x:kr.left + kr.width / 2, y:kr.top + kr.height / 2} : null;
+  const flug = dabei => tinaFlug({start, an:c.email, betreff:m.titel, ort:c.name, von:ich?.name || '', anhaenge:dabei});
+  if (DEMO) { c[m.feld] = new Date().toISOString(); panelZeichnen(c); flug([...auswahl.dokumente.map(dokAnzeige), ...(auswahl.rechner ? ['Kakao-Rechner'] : [])]); return; }
   knopf.disabled = true; knopf.textContent = 'Sendet …';
   const {data, error} = await sb.functions.invoke('odoo-abgleich', {body:{aktion:'mail_senden', ort_id:c.id, art, dokumente:auswahl.dokumente, rechner:auswahl.rechner}});
   const fehler = error ? await odooFehlertext(error) : data?.fehler;
   if (fehler) { panelZeichnen(c); return fehlerZeigen(`„${m.titel}“ ließ sich nicht senden:`, fehler); }
   c[m.feld] = data.gesendet; panelZeichnen(c);
-  toast(`„${m.titel}“ ist unterwegs zu ${c.email} ✓${data.dabei?.length ? ' – dabei: ' + data.dabei.join(', ') : ''}`);
+  flug(data.dabei?.length ? data.dabei : [...auswahl.dokumente.map(dokAnzeige), ...(auswahl.rechner ? ['Kakao-Rechner'] : [])]);
 }
 async function willkommenVorschau(ortId){
   const fenster = window.open('', '_blank');
@@ -2854,7 +2927,8 @@ document.getElementById('seite-einstellungen').addEventListener('click', async e
     knopf.disabled = false; knopf.textContent = 'Testmail senden';
     const fehler = error ? await odooFehlertext(error) : data?.fehler;
     if (fehler) return fehlerZeigen('Die Testmail ließ sich nicht senden:', fehler);
-    toast(`Testmail an ${an} ist unterwegs ✓${data.dabei?.length ? ' – dabei: ' + data.dabei.join(', ') : ' – ohne Anhang'}`);
+    { const r = knopf.getBoundingClientRect(), wt = document.getElementById('wt-art'), ort = D.cafes.find(x => x.id === ortId);
+      tinaFlug({start:{x:r.left + r.width / 2, y:r.top + r.height / 2}, an, betreff:'Testlauf · ' + (wt?.selectedOptions?.[0]?.textContent || ''), ort:ort?.name || '', von:ich?.name || '', anhaenge:data.dabei || []}); }
   }
 });
 
