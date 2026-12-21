@@ -823,6 +823,13 @@ nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:n
   font-size:15px;line-height:1.45;display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
 #frage-text{margin:0 0 14px;white-space:pre-wrap;overflow:auto;min-height:0;flex:1 1 auto;overscroll-behavior:contain}
 .frage-knoepfe{display:flex;gap:8px;justify-content:flex-end;flex:none;padding-top:10px;border-top:1px solid var(--line)}
+
+/* Fehlerfenster: scrollt, „Schließen“ immer sichtbar, Klick daneben oder Esc schließt (21.12.2026) */
+#fehler{position:fixed;inset:0;z-index:3000;background:rgba(40,28,18,.28);display:flex;align-items:center;justify-content:center;padding:16px}
+#fehler.versteckt{display:none!important}
+.fehler-karte{background:var(--panel);border:1px solid #e4c6c6;border-radius:14px;box-shadow:var(--shadow-pop);padding:16px;width:min(560px,100%);font-size:14px;
+  display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
+#fehler-text{white-space:pre-wrap;background:var(--panel-2);border-radius:8px;padding:8px 10px;font-size:12.5px;user-select:text;margin:8px 0 0;overflow:auto;min-height:0;flex:1 1 auto}
 </style>
 </head>
 <body>
@@ -1007,9 +1014,11 @@ nav.tabs button.aktiv{background:var(--side-active);color:var(--fg);box-shadow:n
     </div>
   </div>
 </div>
-<div id="fehler" class="versteckt" style="position:fixed;left:50%;top:120px;transform:translateX(-50%);z-index:3000;background:#fff;border:1px solid #e4c6c6;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:14px 16px;width:min(560px,calc(100% - 32px));font-size:14px">
-  <b id="fehler-titel"></b><pre id="fehler-text" style="white-space:pre-wrap;background:#faf6ef;border-radius:8px;padding:8px;font-size:12px;user-select:text;margin:8px 0"></pre>
-  <button class="knopf klein" onclick="document.getElementById('fehler').classList.add('versteckt')">Schließen</button>
+<div id="fehler" class="versteckt" role="alertdialog" aria-labelledby="fehler-titel">
+  <div class="fehler-karte">
+    <b id="fehler-titel"></b><pre id="fehler-text"></pre>
+    <div class="frage-knoepfe"><button class="knopf klein" id="fehler-zu">Schließen</button></div>
+  </div>
 </div>
 <div id="frage" class="versteckt" style="position:fixed;inset:0;z-index:3100;background:rgba(43,33,27,.35);display:flex;align-items:center;justify-content:center;padding:16px">
   <div role="dialog" aria-modal="true" aria-labelledby="frage-text" class="frage-karte">
@@ -1299,9 +1308,20 @@ const darfEintragLoeschen = e => istLeitung() || !e.person || e.person === ich.i
 
 /* ============ Toast & Fehlerfenster ============ */
 function fehlerZeigen(titel, text){
+  // Gleiche Meldungen nur einmal (mit Anzahl) – sonst wird das Fenster bei vielen Dateien endlos lang
+  const zeilen = String(text || '').split('\n'), zahl = {};
+  zeilen.forEach(z => { const k = z.replace(/„[^“]*“/g, '„…“').trim(); if (k) (zahl[k] ||= []).push(z); });
+  const kurz = Object.values(zahl).map(l => l.length > 2 ? `${l.length}× ${l[0].replace(/„[^“]*“/, '„…“')}\n   z. B. ${l[0]}` : l.join('\n')).join('\n');
   document.getElementById('fehler-titel').textContent = titel;
-  document.getElementById('fehler-text').textContent = text;
+  document.getElementById('fehler-text').textContent = zeilen.length > 3 ? kurz : text;
   document.getElementById('fehler').classList.remove('versteckt');
+  document.getElementById('fehler-zu').focus();
+}
+{
+  const f = document.getElementById('fehler'), zu = () => f.classList.add('versteckt');
+  document.getElementById('fehler-zu').onclick = zu;
+  f.addEventListener('click', e => { if (e.target === f) zu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !f.classList.contains('versteckt')) zu(); });
 }
 // Eigene Rückfrage statt confirm(): Browser zeigen bei confirm() ab dem zweiten Mal ein Kästchen „keine weiteren Dialoge“ –
 // angehakt würden danach alle Rückfragen still mit „Abbrechen“ beantwortet (Mails, Löschen …).
@@ -1864,7 +1884,7 @@ async function dokumenteZeichnen(neu){
   const alle = Array.isArray(DOKS) ? DOKS : [];
   const zahl = k => alle.filter(d => k === 'lernen' ? DOKINFO[d.name]?.lernen : dokArten(d.name).includes(k === 'begruessungsmail' ? 'begruessung' : 'willkommen')).length;
   const sichtbar = alle.filter(dokPasst);
-  el.innerHTML = `<div class="liste-kopf"><h2>Dokumente</h2></div>
+  el.innerHTML = `<div class="liste-kopf"><h2>Dokumente</h2><span class="leise" style="font-size:12px" title="Stand der App – zum Prüfen, ob die neueste Version geladen ist">App-Stand ${APP_STAND}</span></div>
     <p class="leise" style="margin-top:-6px">Danke-Seite fürs Kennenlernen, Willkommen in der Familie, Preislisten und Portfolios – zum Ansehen, zum Lernen und zum Weitergeben. Mit welcher Mail und für welches Land ein Dokument rausgeht, erkennt die App am Dateinamen; im Kunden-Fenster hakt ihr an, was mitgeht.
       Unter <b>Zum Lernen</b> findet ihr alles, was hilft, Maya Munay und den Kakao gut zu erklären.</p>
     ${DEMO ? '<div class="leer">In der Demo gibt es keine Dokumente – in der echten App liegen hier die Danke-Seite, Willkommen in der Familie, Preislisten und Portfolios.</div>'
@@ -1943,6 +1963,7 @@ document.getElementById('seite-dokumente').addEventListener('click', async e => 
    Die Brücke „botschafter-drive“ (Dschungel-Supabase) liest Drive als die angemeldete Person, nur lesend. Verknüpfte Ordner und
    welche Datei aus welcher Drive-Datei kam, stehen in dokumente/drive/verknuepfung.json. In Drive wird nie etwas geändert;
    fehlt eine Datei später in Drive, bleibt sie hier (nie automatisch löschen). */
+const APP_STAND = '21.12.2026 · 9';   // bei jeder Änderung hochzählen – zeigt unter Dokumente, ob die neue Version geladen ist
 const DRIVE_SPERRORDNER = /^(alt|alte|archiv|old|backup|intern|konzepte?(_intern)?|beispiele?(_ausgefuellt)?|entw(u|ü)rfe?|papierkorb)\b/i;
 const DRIVE_SPERRDATEI = /entwurf|beispiel|_vorlage\.pdf$|\.(pptx?|xlsx?|docx?)$/i;
 const DRIVE_FN = 'https://finhwtlbsavrwllrxcdm.supabase.co/functions/v1/botschafter-drive';
